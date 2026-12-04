@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "../ws/platform-switcher.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -15,8 +16,8 @@
    hub, and the dashboard read as one family.
 
    House rules encoded here:
-     · Gold is the ONLY brand colour, and it always carries stone-950 text
-       on top (--ws-brand-on-primary) — NEVER white on gold.
+     · Vsion red (its logo's, since 4 Dec 2026) is the ONLY brand colour,
+       with white text on top (--ws-brand-on-primary). The names still say gold.
      · Colour carries meaning: credit/debit/warning (+14% chips in dark,
        10% on paper). Nothing decorative.
      · Dark surfaces separate by FILL, not outline; rows use hairlines.
@@ -49,18 +50,19 @@
     --ws-text-primary: oklch(0.147 0.004 49.3);
     --ws-text-muted: oklch(0.547 0.021 43.1);
     --ws-text-subtle: var(--subtle);
-    --ws-brand-primary: oklch(0.852 0.199 91.936);
-    --ws-brand-active: oklch(0.795 0.184 86.047);
-    --ws-brand-dim: oklch(0.681 0.162 75.834);
-    --ws-brand-on-primary: oklch(0.147 0.004 49.3); /* stone-950 on gold, always */
-    --ws-brand-gold-text: oklch(0.554 0.135 66.442);
+    /* Vsion red, from its logo (Owen, 4 Dec 2026: each platform wears its own colour). White on it. */
+    --ws-brand-primary: #e11d48;
+    --ws-brand-active: #be123c;
+    --ws-brand-dim: #9f1239;
+    --ws-brand-on-primary: #ffffff;
+    --ws-brand-gold-text: #be123c;
     --ws-status-success: var(--credit);
     --ws-status-warning: var(--warning);
     --ws-status-warning-chip: var(--warning-chip);
     --ws-status-danger: var(--debit);
     --ws-overlay-scrim: rgba(12, 10, 9, 0.45);
     --ws-focus-ring: oklch(0.714 0.014 41.2);
-    --ws-glow-brand: rgba(234, 179, 8, 0.05);
+    --ws-glow-brand: rgba(225, 29, 72, 0.05);
     --ws-accent-vision: #F43F5E;
 
     /* shadcn alias layer */
@@ -130,10 +132,10 @@
     --ws-text-primary: oklch(0.986 0.002 67.8);
     --ws-text-muted: #A8A29E;             /* hub `ink-muted` */
     --ws-text-subtle: var(--subtle);
-    --ws-brand-primary: oklch(0.795 0.184 86.047);
-    --ws-brand-active: oklch(0.852 0.199 91.936);
-    --ws-brand-dim: oklch(0.681 0.162 75.834);
-    --ws-brand-on-primary: oklch(0.147 0.004 49.3);
+    --ws-brand-primary: #ff2e63;
+    --ws-brand-active: #ff5c85;
+    --ws-brand-dim: #c8204b;
+    --ws-brand-on-primary: #ffffff;
     --ws-brand-gold-text: var(--ws-brand-primary);
     --ws-status-success: var(--credit);
     --ws-status-warning: var(--warning);
@@ -141,7 +143,7 @@
     --ws-status-danger: var(--debit);
     --ws-overlay-scrim: rgba(0, 0, 0, 0.60);
     --ws-focus-ring: oklch(0.547 0.021 43.1);
-    --ws-glow-brand: rgba(234, 179, 8, 0.06);
+    --ws-glow-brand: rgba(255, 46, 99, 0.06);
 
     --destructive: oklch(0.704 0.191 22.216);
     --input: oklch(1 0 0 / 15%);

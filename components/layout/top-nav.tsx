@@ -28,6 +28,8 @@ import { useViewerProfiles } from "@/lib/profiles/store"
 import { ProfileSwitcher } from "@/components/profiles/profile-switcher"
 import { NotificationBell } from "@/components/notifications/notification-bell"
 import { SearchPalette } from "@/components/catalog/search-palette"
+import { PlatformSwitcher } from "@/ws/platform-switcher"
+import { WS_PLATFORM_LOGOS } from "@/ws/platform-switcher-logos"
 import type { CatalogTitle } from "@/lib/catalog/types"
 
 const NAV_LINKS = [
@@ -73,23 +75,18 @@ export function TopNav({ recommendations = [] }: TopNavProps) {
         )}
       >
       <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-3 px-4 md:h-16 md:px-12">
+        {/* The WorldStreet switcher first, then Vsion's own logo (Owen, 4 Dec 2026). */}
+        <PlatformSwitcher current="vision" variant="bar" className="-ml-2 [--ws-switch-accent:var(--primary)] [--ws-switch-ink:var(--primary-foreground)]" />
         <Link href="/" className="flex items-center gap-2 shrink-0">
-          <Image
-            src="/worldstreet-logo/WorldStreet1x.png"
-            alt="WorldStreet Vision"
-            width={28}
-            height={28}
-            className="size-6 object-contain"
-            priority
-            unoptimized
-          />
+          {/* eslint-disable-next-line @next/next/no-img-element -- a data URI */}
+          <img src={WS_PLATFORM_LOGOS.vision} alt="" className="size-6 object-contain" />
           <span
             className={cn(
               "font-display text-sm font-semibold tracking-tight md:text-base",
               navOnDark ? "text-white drop-shadow-sm" : "text-foreground",
             )}
           >
-            WorldStreet <span className="text-gold">Vision</span>
+            Vsion
           </span>
         </Link>
 
