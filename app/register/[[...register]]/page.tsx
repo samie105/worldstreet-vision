@@ -1,6 +1,7 @@
 import { SignUp } from "@clerk/nextjs"
 
 import { safeReturnPath } from "@/lib/auth/safe-return-path"
+import { WS_PLATFORM_LOGOS } from "@/ws/platform-switcher-logos"
 
 export default async function RegisterPage({
   searchParams,
@@ -20,11 +21,12 @@ export default async function RegisterPage({
           <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
             WorldStreet
           </p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-vision-stage-foreground">
-            Vision
+          <h1 className="mt-2 flex items-center justify-center gap-2.5 text-3xl font-semibold tracking-tight text-vision-stage-foreground">
+            <img src={WS_PLATFORM_LOGOS.vision} alt="" className="size-9 object-contain" />
+            Vsion
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Create your account to start streaming on Vision.
+            Create your account to start streaming on Vsion.
           </p>
         </div>
         <SignUp
