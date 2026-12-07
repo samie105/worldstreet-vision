@@ -17,6 +17,7 @@ import {
   Moon02Icon,
   Sun03Icon,
   Search01Icon,
+  GridViewIcon,
 } from "@hugeicons/core-free-icons"
 
 import { cn } from "@/lib/utils"
@@ -28,8 +29,7 @@ import { useViewerProfiles } from "@/lib/profiles/store"
 import { ProfileSwitcher } from "@/components/profiles/profile-switcher"
 import { NotificationBell } from "@/components/notifications/notification-bell"
 import { SearchPalette } from "@/components/catalog/search-palette"
-import { PlatformSwitcher } from "@/ws/platform-switcher"
-import { WS_PLATFORM_LOGOS } from "@/ws/platform-switcher-logos"
+import { PlatformSwitcher, PlatformSwitcherPanel } from "@/ws/nav/platform-switcher"
 import type { CatalogTitle } from "@/lib/catalog/types"
 
 const NAV_LINKS = [
@@ -53,6 +53,9 @@ export function TopNav({ recommendations = [] }: TopNavProps) {
   const { profile } = useProfile()
   const { activeProfile } = useViewerProfiles()
   const [scrolled, setScrolled] = React.useState(false)
+  const [menuOpen, setMenuOpen] = React.useState(false)
+  const [switchOpen, setSwitchOpen] = React.useState(false)
+  const avatarRef = React.useRef<HTMLButtonElement>(null)
 
   const navOnDark = !scrolled
 
@@ -75,20 +78,12 @@ export function TopNav({ recommendations = [] }: TopNavProps) {
         )}
       >
       <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-3 px-4 md:h-16 md:px-12">
-        {/* The WorldStreet switcher first, then Vsion's own logo (Owen, 4 Dec 2026). */}
-        <PlatformSwitcher current="vision" variant="bar" className="-ml-2 [--ws-switch-accent:var(--primary)] [--ws-switch-ink:var(--primary-foreground)]" />
-        <Link href="/" className="flex items-center gap-2 shrink-0">
-          {/* eslint-disable-next-line @next/next/no-img-element -- a data URI */}
-          <img src={WS_PLATFORM_LOGOS.vision} alt="" className="size-6 object-contain" />
-          <span
-            className={cn(
-              "font-display text-sm font-semibold tracking-tight md:text-base",
-              navOnDark ? "text-white drop-shadow-sm" : "text-foreground",
-            )}
-          >
-            Vsion
-          </span>
-        </Link>
+        {/* The bar's logo, name and chevron are the platform switcher (Owen, 7 Dec 2026); Home is in its panel. */}
+        <PlatformSwitcher
+          current="vision"
+          variant="bar"
+          className={cn("-ml-2", navOnDark && "[--ws-text-primary:#fff] [--ws-text-muted:rgb(255_255_255/0.7)]")}
+        />
 
         <nav
           className={cn(
@@ -158,10 +153,12 @@ export function TopNav({ recommendations = [] }: TopNavProps) {
           <ThemeToggle navOnDark={navOnDark} />
           <NotificationBell recommendations={recommendations} triggerClassName={navOnDark ? NAV_ON_DARK_TRIGGER : undefined} />
 
-          <Popover>
+          <Popover open={menuOpen} onOpenChange={setMenuOpen}>
             <PopoverTrigger
               render={
                 <Button
+                  ref={avatarRef}
+                  aria-label="Account"
                   variant="ghost"
                   size="icon-sm"
                   className={cn("rounded-full", navOnDark && NAV_ON_DARK_TRIGGER)}
@@ -222,6 +219,18 @@ export function TopNav({ recommendations = [] }: TopNavProps) {
               </div>
               <ProfileSwitcher />
               <div className="px-1 py-1 pt-2">
+                {/* The same panel as the bar's logo, hung under this picture (Owen, 7 Dec 2026). */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false)
+                    setSwitchOpen(true)
+                  }}
+                  className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground/80 hover:bg-accent hover:text-foreground"
+                >
+                  <HugeiconsIcon icon={GridViewIcon} strokeWidth={2} className="size-4" />
+                  Switch platform
+                </button>
                 <PopoverNavLink href="/my-list" icon={Bookmark01Icon} label="My List" />
                 <PopoverNavLink
                   href="/watch-together"
@@ -239,6 +248,7 @@ export function TopNav({ recommendations = [] }: TopNavProps) {
               </div>
             </PopoverContent>
           </Popover>
+          <PlatformSwitcherPanel open={switchOpen} onOpenChange={setSwitchOpen} anchor={avatarRef} current="vision" />
         </div>
       </div>
       </header>
