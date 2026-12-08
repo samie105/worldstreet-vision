@@ -29,6 +29,7 @@ import { useViewerProfiles } from "@/lib/profiles/store"
 import { ProfileSwitcher } from "@/components/profiles/profile-switcher"
 import { NotificationBell } from "@/components/notifications/notification-bell"
 import { SearchPalette } from "@/components/catalog/search-palette"
+import { WsDock } from "@/ws/nav/dock"
 import { PlatformSwitcher, PlatformSwitcherPanel } from "@/ws/nav/platform-switcher"
 import type { CatalogTitle } from "@/lib/catalog/types"
 
@@ -299,33 +300,17 @@ function PopoverNavLink({
 
 function MobileNav({ pathname }: { pathname: string }) {
   return (
-    <nav className="safe-area-bottom fixed inset-x-0 bottom-0 z-30 border-t border-border/60 bg-background/85 backdrop-blur-xl md:hidden">
-      <div className="mx-auto flex max-w-[1600px] items-stretch justify-around px-2">
-        {NAV_LINKS.map((link) => {
-          const isActive =
-            link.href === "/"
-              ? pathname === "/"
-              : pathname === link.href || pathname.startsWith(`${link.href}/`)
-          return (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={cn(
-                // Active = foreground, not gold (house nav rule).
-                "flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium",
-                isActive ? "text-foreground" : "text-muted-foreground",
-              )}
-            >
-              <HugeiconsIcon
-                icon={link.icon}
-                strokeWidth={2}
-                className={cn("size-5", isActive ? "text-foreground" : "text-foreground/70")}
-              />
-              {link.name}
-            </Link>
-          )
-        })}
-      </div>
-    </nav>
+    <WsDock
+      current="vision"
+      homeHref="/"
+      linkAs={Link}
+      upTo="md"
+      items={NAV_LINKS.map((link) => ({
+        href: link.href,
+        label: link.name === "Watch Together" ? "Together" : link.name === "My List" ? "List" : link.name,
+        icon: <HugeiconsIcon icon={link.icon} strokeWidth={2} />,
+        active: link.href === "/" ? pathname === "/" : pathname === link.href || pathname.startsWith(`${link.href}/`),
+      }))}
+    />
   )
 }

@@ -46,7 +46,7 @@ export function LayoutShell({ children, recommendations = [] }: LayoutShellProps
   return (
     <div className="min-h-dvh bg-background text-foreground">
       <TopNav recommendations={recommendations} />
-      <main className={cn("min-h-dvh pt-14 pb-20 md:pt-16 md:pb-0")}>{children}</main>
+      <main className={cn("min-h-dvh pt-14 pb-24 md:pt-16 md:pb-0")}>{children}</main>
       <SiteFooter />
     </div>
   )
