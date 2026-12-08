@@ -74,7 +74,7 @@ export function TopNav({ recommendations = [] }: TopNavProps) {
         className={cn(
           "fixed inset-x-0 top-0 z-40 transition-all duration-300",
           scrolled
-            ? "bg-background/88 backdrop-blur-xl shadow-[0_1px_0_0_rgba(255,255,255,0.04)]"
+            ? "liquid-glass"
             : "bg-gradient-to-b from-black/72 via-black/38 to-transparent",
         )}
       >

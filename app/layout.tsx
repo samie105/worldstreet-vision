@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next"
-import { Geist_Mono, Poppins, Public_Sans } from "next/font/google"
 import { ClerkProvider } from "@clerk/nextjs"
 import { NuqsAdapter } from "nuqs/adapters/next/app"
 
@@ -15,19 +14,9 @@ import { ProfilePickerGate } from "@/components/profiles/profile-picker-gate"
 import { isDevAuthBypassEnabled } from "@/lib/auth/dev-bypass"
 import { listTitles } from "@/lib/catalog/queries"
 import { resolveVisionAppUrl } from "@/lib/site"
-import { cn } from "@/lib/utils"
 
-const publicSans = Public_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-sans",
-})
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
-  variable: "--font-display",
-})
-const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" })
+// Fonts come from Joshua Miller's WorldStreet design system (worldstreet/styles, imported by globals.css):
+// Geist for the UI, Manrope for 24px+ headings, Geist Mono for figures. Public Sans and Poppins are gone.
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -68,17 +57,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const recommendations = await listTitles({ limit: 10 }).catch(() => [])
 
   const tree = (
+    // Joshua Miller's WorldStreet design system: data-platform="vsion" (the DS's id for Vision) gives the brand
+    // (rose); next-themes keeps html.dark, the DS's dark switch, in step with the theme.
     <html
       lang="en"
       suppressHydrationWarning
       data-ws-theme="platform"
-      className={cn(
-        "antialiased",
-        geistMono.variable,
-        "font-sans",
-        publicSans.variable,
-        poppins.variable,
-      )}
+      data-platform="vsion"
+      className="font-sans antialiased"
     >
       <body>
         <ThemeProvider>

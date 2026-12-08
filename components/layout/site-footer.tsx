@@ -22,6 +22,15 @@ export function SiteFooter() {
           >
             Metadata provided by TMDB
           </Link>
+          {/* Required by the design system's licence: a visible credit link. */}
+          <a
+            href="https://worldstreet-ds.vercel.app"
+            target="_blank"
+            rel="noreferrer"
+            className="text-[11px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+          >
+            Built with the WorldStreet design system by Joshua Miller
+          </a>
         </div>
         <TmdbAttribution className="max-w-xs" />
       </div>
