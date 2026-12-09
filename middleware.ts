@@ -7,6 +7,11 @@ const isPublicRoute = createRouteMatcher([
   "/login(.*)",
   "/register(.*)",
   "/invite/(.*)",
+  // Crawler and link-preview files: generated metadata only, no member pages.
+  "/robots.txt",
+  "/sitemap.xml",
+  "/opengraph-image(.*)",
+  "/twitter-image(.*)",
 ])
 
 const isProtectedApi = createRouteMatcher([

@@ -65,7 +65,7 @@ export default async function AdminUploadsPage() {
             {assets.length === 0 ? (
               <tr>
                 <td colSpan={4} className="px-4 py-12 text-center text-sm text-muted-foreground">
-                  No ingest records yet — create a catalog title and upload trailer/feature under{" "}
+                  No ingest records yet. Create a catalog title and upload trailer/feature under{" "}
                   <strong className="text-foreground">Media</strong>.
                 </td>
               </tr>

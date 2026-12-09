@@ -29,7 +29,7 @@ export default async function InvitePage({ params, searchParams }: InvitePagePro
           <h1 className="mt-2 text-2xl font-semibold">Sign in to join</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             Sign in with your WorldStreet account to join this watch party. After you sign in, you&apos;ll
-            return here on Vision automatically.
+            return here on Vsion automatically.
           </p>
           <div className="mt-6 flex flex-col items-center gap-2 sm:flex-row sm:justify-center">
             <Link
@@ -90,7 +90,7 @@ function InviteError({ message }: { message: string }) {
           href="/"
           className="mt-6 inline-flex items-center rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
         >
-          Back to Vision
+          Back to Vsion
         </Link>
       </div>
     </div>

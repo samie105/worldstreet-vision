@@ -31,6 +31,7 @@ import { NotificationBell } from "@/components/notifications/notification-bell"
 import { SearchPalette } from "@/components/catalog/search-palette"
 import { WsDock } from "@/ws/nav/dock"
 import { PlatformSwitcher, PlatformSwitcherPanel } from "@/ws/nav/platform-switcher"
+import { PlatformDots } from "@/components/layout/platform-dots"
 import type { CatalogTitle } from "@/lib/catalog/types"
 
 const NAV_LINKS = [
@@ -154,6 +155,7 @@ export function TopNav({ recommendations = [] }: TopNavProps) {
           <ThemeToggle navOnDark={navOnDark} />
           <NotificationBell recommendations={recommendations} triggerClassName={navOnDark ? NAV_ON_DARK_TRIGGER : undefined} />
 
+          <PlatformDots current="vision" className={navOnDark ? "text-white" : "text-foreground"} />
           <Popover open={menuOpen} onOpenChange={setMenuOpen}>
             <PopoverTrigger
               render={

@@ -128,13 +128,13 @@ export function AdminShell({
             <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-subtle">
               WorldStreet
             </p>
-            <p className="truncate text-[15px] font-semibold leading-tight tracking-tight">Vision Studio</p>
+            <p className="truncate text-[15px] font-semibold leading-tight tracking-tight">Vsion Studio</p>
             <p className="mt-1 text-[11px] text-muted-foreground">Catalog · pipeline · storefront</p>
           </Link>
           <Link
             href="/"
             className="mt-0.5 shrink-0 rounded-lg p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            title="Back to Vision"
+            title="Back to Vsion"
           >
             <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} className="size-4" />
           </Link>
@@ -172,10 +172,10 @@ export function AdminShell({
             </Button>
             <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
               <SheetContent side="left" className="w-[min(100%,288px)] p-0 pt-14">
-                <SheetTitle className="sr-only">Vision admin navigation</SheetTitle>
+                <SheetTitle className="sr-only">Vsion admin navigation</SheetTitle>
                 <div className="px-4 pb-6">
                   <p className="mb-6 text-[11px] font-semibold uppercase tracking-[0.08em] text-subtle">
-                    Vision Studio
+                    Vsion Studio
                   </p>
                   <NavColumn onNavigate={() => setMobileNavOpen(false)} />
                 </div>

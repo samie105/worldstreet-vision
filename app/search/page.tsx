@@ -3,6 +3,8 @@ import { Suspense } from "react"
 import { listTitles } from "@/lib/catalog/queries"
 import { SearchInput } from "@/components/catalog/search-input"
 
+export const metadata = { title: "Search" }
+
 interface SearchPageProps {
   searchParams: Promise<{ q?: string; genre?: string }>
 }

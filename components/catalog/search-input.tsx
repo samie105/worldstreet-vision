@@ -94,7 +94,7 @@ export function SearchInput({
           }}
           placeholder="Search titles, genres, cast, directors"
           className="h-11 pl-9 pr-10 text-base"
-          aria-label="Search Vision"
+          aria-label="Search Vsion"
           data-testid="search-input"
         />
         {query ? (

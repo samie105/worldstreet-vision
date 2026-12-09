@@ -11,6 +11,8 @@ import { getMockTitleById } from "@/lib/catalog/mock-data"
 import { TitleCard } from "@/components/catalog/title-card"
 import type { CatalogTitle } from "@/lib/catalog/types"
 
+export const metadata = { title: "My List" }
+
 export const dynamic = "force-dynamic"
 
 export default async function MyListPage() {

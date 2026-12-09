@@ -3,6 +3,12 @@ import { SignUp } from "@clerk/nextjs"
 import { safeReturnPath } from "@/lib/auth/safe-return-path"
 import { WS_PLATFORM_LOGOS } from "@/ws/platform-switcher-logos"
 
+export const metadata = {
+  title: "Create your account",
+  description: "Create your WorldStreet account to start streaming on Vsion.",
+  alternates: { canonical: "/register" },
+}
+
 export default async function RegisterPage({
   searchParams,
 }: {

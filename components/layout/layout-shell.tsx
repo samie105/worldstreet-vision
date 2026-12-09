@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { TopNav } from "@/components/layout/top-nav"
 import { SiteFooter } from "@/components/layout/site-footer"
+import { PlatformDots } from "@/components/layout/platform-dots"
 import type { CatalogTitle } from "@/lib/catalog/types"
 
 const CINEMATIC_PREFIXES = ["/watch"]
@@ -28,7 +29,15 @@ export function LayoutShell({ children, recommendations = [] }: LayoutShellProps
   )
 
   if (hideNav) {
-    return <main className="min-h-dvh bg-background">{children}</main>
+    // Sign-in, sign-up and invite pages have no top bar: the nine dots still sit top right (the stage is always dark).
+    return (
+      <main className="relative min-h-dvh bg-background">
+        <div className="absolute right-3 top-3 z-10 md:right-6 md:top-4">
+          <PlatformDots current="vision" className="text-white" />
+        </div>
+        {children}
+      </main>
+    )
   }
 
   if (isAdmin) {

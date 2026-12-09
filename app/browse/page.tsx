@@ -1,5 +1,9 @@
+import Link from "next/link"
+
 import { listTitles } from "@/lib/catalog/queries"
 import { TitleCard } from "@/components/catalog/title-card"
+
+export const metadata = { title: "Browse" }
 
 interface BrowsePageProps {
   searchParams: Promise<{ genre?: string }>
@@ -22,16 +26,16 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
           </h1>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          <a
+          <Link
             href="/browse"
             className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
               !genre ? "bg-foreground text-background" : "border border-border hover:bg-accent"
             }`}
           >
             All
-          </a>
+          </Link>
           {genres.slice(0, 12).map((g) => (
-            <a
+            <Link
               key={g}
               href={`/browse?genre=${encodeURIComponent(g)}`}
               className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
@@ -39,7 +43,7 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
               }`}
             >
               {g}
-            </a>
+            </Link>
           ))}
         </div>
       </header>

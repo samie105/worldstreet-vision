@@ -2,25 +2,14 @@ import type { MetadataRoute } from "next"
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "WorldStreet Vision",
-    short_name: "Vision",
-    description:
-      "Premium streaming, watch parties, and original WorldStreet media experiences.",
+    name: "Vsion",
+    short_name: "Vsion",
+    description: "Stream WorldStreet originals and exclusives, and host watch parties.",
     start_url: "/",
     display: "standalone",
     background_color: "#171613",
-    theme_color: "#facc15",
-    icons: [
-      {
-        src: "/worldstreet-logo/WorldStreet1x.png",
-        sizes: "192x192",
-        type: "image/png",
-      },
-      {
-        src: "/worldstreet-logo/WorldStreet-logo.png",
-        sizes: "512x512",
-        type: "image/png",
-      },
-    ],
+    // The DS platform colour for data-platform="vsion".
+    theme_color: "#E20055",
+    icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
   }
 }

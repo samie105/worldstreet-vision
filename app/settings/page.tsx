@@ -52,7 +52,7 @@ export default function SettingsPage() {
         <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Account</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight">Settings</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Personalise Vision for your taste. Changes save automatically where possible.
+          Personalise Vsion for your taste. Changes save automatically where possible.
         </p>
       </header>
 
@@ -188,7 +188,7 @@ export default function SettingsPage() {
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-sm">Preferred quality</p>
-            <p className="text-xs text-muted-foreground">Vision will fall back when bandwidth dips.</p>
+            <p className="text-xs text-muted-foreground">Vsion will fall back when bandwidth dips.</p>
           </div>
           <select
             value={profile?.preferences.preferredQuality ?? "auto"}

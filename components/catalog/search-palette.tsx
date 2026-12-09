@@ -116,7 +116,7 @@ export function SearchPalette({ className, navOnDark = false }: SearchPalettePro
             navOnDark &&
               "border-white/28 bg-black/35 text-white shadow-none placeholder:text-white/45 focus-visible:border-white/40 focus-visible:ring-white/25",
           )}
-          aria-label="Search Vision"
+          aria-label="Search Vsion"
           data-testid="search-palette-input"
         />
         {query.length > 0 ? (
@@ -152,7 +152,7 @@ export function SearchPalette({ className, navOnDark = false }: SearchPalettePro
           >
             <motion.div layout className="border-b border-border/40 px-3 py-2 text-xs text-muted-foreground">
               {query.trim().length === 0
-                ? "Start typing — results update as you press keys."
+                ? "Start typing. Results update as you press keys."
                 : loading
                   ? "Looking through the catalog…"
                   : `${results.length} result${results.length === 1 ? "" : "s"} for "${query.trim()}"`}

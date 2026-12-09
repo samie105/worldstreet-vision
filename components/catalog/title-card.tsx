@@ -100,7 +100,7 @@ export function TitleCard({
       onClick={goToDetail}
       role="button"
       tabIndex={0}
-      aria-label={`${title.title} — ${meta}`}
+      aria-label={`${title.title}, ${meta}`}
       onKeyDown={(e) => {
         if (e.key === "Enter") goToDetail()
       }}

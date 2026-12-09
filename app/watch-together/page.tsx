@@ -11,6 +11,8 @@ import type { IVisionWatchParty } from "@/models/VisionWatchParty"
 
 export const dynamic = "force-dynamic"
 
+export const metadata = { title: "Watch Together" }
+
 interface PartyListSession {
   inviteCode: string
   assetId: string
@@ -83,7 +85,7 @@ export default async function WatchTogetherPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 pt-6 md:px-8">
       <header className="mb-6">
-        <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">WorldStreet Vision</p>
+        <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Vsion</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight">Watch Together</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Host a synchronised viewing experience for your crew. Pick something from the library and
@@ -112,7 +114,7 @@ export default async function WatchTogetherPage() {
             >
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium">
-                  {title?.title ?? "WorldStreet Vision"}
+                  {title?.title ?? "Vsion"}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {session.participants.length} member{session.participants.length === 1 ? "" : "s"} ·
@@ -125,7 +127,7 @@ export default async function WatchTogetherPage() {
                 </Badge>
                 <Link
                   href={`/watch/${session.assetId}?party=${session.inviteCode}`}
-                  className="rounded-md border border-border px-3 py-1.5 text-xs font-medium hover:bg-accent"
+                  className="rounded-full border border-border px-3 py-1.5 text-xs font-medium hover:bg-accent"
                 >
                   Open
                 </Link>

@@ -13,7 +13,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { ProfilePickerGate } from "@/components/profiles/profile-picker-gate"
 import { isDevAuthBypassEnabled } from "@/lib/auth/dev-bypass"
 import { listTitles } from "@/lib/catalog/queries"
-import { resolveVisionAppUrl } from "@/lib/site"
+import { VISION_PRODUCTION_ORIGIN } from "@/lib/site"
 
 // Fonts come from Joshua Miller's WorldStreet design system (worldstreet/styles, imported by globals.css):
 // Geist for the UI, Manrope for 24px+ headings, Geist Mono for figures. Public Sans and Poppins are gone.
@@ -27,27 +27,29 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 }
 
+const DESCRIPTION =
+  "Stream WorldStreet originals and exclusives on Vsion. Build your list and host watch parties with friends."
+
 export const metadata: Metadata = {
   title: {
-    default: "WorldStreet Vision",
-    template: "%s · WorldStreet Vision",
+    default: "Vsion: stream WorldStreet originals",
+    template: "%s · Vsion",
   },
-  description:
-    "Cinematic streaming for WorldStreet members. Watch premium content, build your list, and host watch parties — all in one place.",
-  metadataBase: new URL(resolveVisionAppUrl()),
-  icons: {
-    icon: [
-      { url: "/worldstreet-logo/WorldStreet1x.png", type: "image/png" },
-      { url: "/worldstreet-logo/WorldStreet-logo.png", sizes: "any", type: "image/png" },
-    ],
-    apple: [{ url: "/worldstreet-logo/WorldStreet1x.png", type: "image/png" }],
-  },
+  description: DESCRIPTION,
+  applicationName: "Vsion",
+  // Links and previews always name the production host, even from staging (where NEXT_PUBLIC_APP_URL is local).
+  metadataBase: new URL(VISION_PRODUCTION_ORIGIN),
+  // Favicon, OG and X card images come from app/icon.svg, app/opengraph-image.tsx and app/twitter-image.tsx.
   openGraph: {
-    title: "WorldStreet Vision",
-    description:
-      "Cinematic streaming for WorldStreet members with premium films, watch parties, and a high-class media experience.",
-    siteName: "WorldStreet Vision",
-    images: [{ url: "/worldstreet-logo/WorldStreet-logo.png" }],
+    type: "website",
+    siteName: "Vsion",
+    title: "Vsion: stream WorldStreet originals",
+    description: DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Vsion: stream WorldStreet originals",
+    description: DESCRIPTION,
   },
 }
 

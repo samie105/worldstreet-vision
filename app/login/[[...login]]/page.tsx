@@ -3,6 +3,12 @@ import { SignIn } from "@clerk/nextjs"
 import { safeReturnPath } from "@/lib/auth/safe-return-path"
 import { WS_PLATFORM_LOGOS } from "@/ws/platform-switcher-logos"
 
+export const metadata = {
+  title: "Sign in",
+  description: "Sign in with your WorldStreet account to stream originals and exclusives on Vsion.",
+  alternates: { canonical: "/login" },
+}
+
 export default async function LoginPage({
   searchParams,
 }: {

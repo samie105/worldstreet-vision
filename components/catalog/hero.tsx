@@ -226,6 +226,8 @@ function HeroLogo({ title }: { title: CatalogTitle }) {
   // their final state if GSAP fails to load, so we never render invisible
   // text.
   React.useEffect(() => {
+    // Reduced motion: no reveal; the letters' resting state is the final one.
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     let cancelled = false
     let ctx: gsap.Context | null = null
     void import("gsap").then(({ gsap }) => {
@@ -329,6 +331,8 @@ function HeroBillboard({
   // and whenever the tab is hidden — a backgrounded tab must not queue jumps.
   React.useEffect(() => {
     if (paused || titles.length < 2) return
+    // Reduced motion: the carousel never moves on its own (the dots and arrows still work).
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     const id = window.setInterval(() => {
       if (document.hidden) return
       setIndex((i) => {
@@ -574,11 +578,12 @@ function HeroPanel({
         {title.maturityRating}
       </span>
 
+      {/* Below the fixed top bar: the bar spans the full width and would swallow taps on it. */}
       <Link
         href={`/title/${title.slug}`}
         data-testid={primary ? "hero-info" : undefined}
         aria-label={`More about ${title.title}`}
-        className="absolute right-4 top-4 z-10 flex size-10 items-center justify-center rounded-full border border-white/25 bg-black/45 text-white backdrop-blur-md transition hover:bg-black/70"
+        className="absolute right-4 top-[4.5rem] z-10 flex size-10 items-center justify-center rounded-full border border-white/25 bg-black/45 text-white backdrop-blur-md transition hover:bg-black/70 md:top-20"
       >
         <HugeiconsIcon icon={InformationCircleIcon} strokeWidth={2} className="size-5" />
       </Link>

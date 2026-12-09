@@ -105,7 +105,7 @@ export default async function AdminOverviewPage() {
       <div>
         <h2 className="text-xl font-semibold tracking-tight">Welcome back, {greeting}</h2>
         <p className="mt-1.5 max-w-xl text-sm text-muted-foreground">
-          Ingest media, polish catalogue rows, and curate home rails—what you publish ships to the Vision
+          Ingest media, polish catalogue rows, and curate home rails. What you publish ships to the Vsion
           storefront.
         </p>
       </div>
