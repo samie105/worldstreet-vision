@@ -144,7 +144,7 @@ export function TopNav({ recommendations = [] }: TopNavProps) {
             href="/search"
             aria-label="Search"
             className={cn(
-              "inline-flex h-9 w-9 items-center justify-center rounded-full sm:hidden",
+              "inline-flex size-11 items-center justify-center rounded-full sm:hidden",
               navOnDark
                 ? "text-white hover:bg-white/10"
                 : "text-foreground/85 hover:bg-accent",
@@ -152,10 +152,10 @@ export function TopNav({ recommendations = [] }: TopNavProps) {
           >
             <HugeiconsIcon icon={Search01Icon} strokeWidth={2} className="size-4" />
           </Link>
-          <ThemeToggle navOnDark={navOnDark} />
-          <NotificationBell recommendations={recommendations} triggerClassName={navOnDark ? NAV_ON_DARK_TRIGGER : undefined} />
+          <ThemeToggle navOnDark={navOnDark} className="max-sm:hidden" />
+          <NotificationBell recommendations={recommendations} triggerClassName={cn("max-sm:size-11", navOnDark && NAV_ON_DARK_TRIGGER)} />
 
-          <PlatformDots current="vision" className={navOnDark ? "text-white" : "text-foreground"} />
+          <PlatformDots current="vision" className={cn("max-sm:size-11", navOnDark ? "text-white" : "text-foreground")} />
           <Popover open={menuOpen} onOpenChange={setMenuOpen}>
             <PopoverTrigger
               render={
@@ -164,7 +164,7 @@ export function TopNav({ recommendations = [] }: TopNavProps) {
                   aria-label="Account"
                   variant="ghost"
                   size="icon-sm"
-                  className={cn("rounded-full", navOnDark && NAV_ON_DARK_TRIGGER)}
+                  className={cn("rounded-full max-sm:size-11", navOnDark && NAV_ON_DARK_TRIGGER)}
                 />
               }
             >
@@ -241,6 +241,8 @@ export function TopNav({ recommendations = [] }: TopNavProps) {
                   label="Watch Together"
                 />
                 <PopoverNavLink href="/settings" icon={Settings01Icon} label="Settings" />
+                {/* On phones the bar keeps search, alerts, the dots and this picture; the theme switch lives here. */}
+                <ThemeRow />
                 <button
                   onClick={() => signOut()}
                   className="mt-1 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-destructive hover:bg-destructive/10"
@@ -261,7 +263,7 @@ export function TopNav({ recommendations = [] }: TopNavProps) {
   )
 }
 
-function ThemeToggle({ navOnDark }: { navOnDark?: boolean }) {
+function ThemeToggle({ navOnDark, className }: { navOnDark?: boolean; className?: string }) {
   const { resolvedTheme, setTheme } = useTheme()
   const isDark = resolvedTheme !== "light"
 
@@ -269,7 +271,7 @@ function ThemeToggle({ navOnDark }: { navOnDark?: boolean }) {
     <Button
       variant="ghost"
       size="icon-sm"
-      className={cn("rounded-full", navOnDark && NAV_ON_DARK_TRIGGER)}
+      className={cn("rounded-full", navOnDark && NAV_ON_DARK_TRIGGER, className)}
       onClick={() => setTheme(isDark ? "light" : "dark")}
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       title={isDark ? "Switch to light mode" : "Switch to dark mode"}
@@ -277,6 +279,21 @@ function ThemeToggle({ navOnDark }: { navOnDark?: boolean }) {
     >
       <HugeiconsIcon icon={isDark ? Sun03Icon : Moon02Icon} strokeWidth={2} />
     </Button>
+  )
+}
+
+function ThemeRow() {
+  const { resolvedTheme, setTheme } = useTheme()
+  const isDark = resolvedTheme !== "light"
+  return (
+    <button
+      type="button"
+      onClick={() => setTheme(isDark ? "light" : "dark")}
+      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground/80 hover:bg-accent hover:text-foreground sm:hidden"
+    >
+      <HugeiconsIcon icon={isDark ? Sun03Icon : Moon02Icon} strokeWidth={2} className="size-4" />
+      {isDark ? "Light mode" : "Dark mode"}
+    </button>
   )
 }
 

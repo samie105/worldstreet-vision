@@ -11,8 +11,8 @@ test("robots keeps non-production builds out of search, sitemap names the produc
   expect(sitemap).toContain("https://vision.worldstreetgold.com/")
 })
 
-test("OG and X card images are generated PNGs", async ({ request }) => {
-  for (const path of ["/opengraph-image", "/twitter-image"]) {
+test("OG and X card images are static PNGs", async ({ request }) => {
+  for (const path of ["/opengraph-image.png", "/twitter-image.png"]) {
     const res = await request.get(path)
     expect(res.status()).toBe(200)
     expect(res.headers()["content-type"]).toContain("image/png")

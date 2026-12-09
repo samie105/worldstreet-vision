@@ -220,7 +220,7 @@ function HeroPoster({ title, resumeSeconds = 0 }: Omit<HeroProps, "variant">) {
 
 function HeroLogo({ title }: { title: CatalogTitle }) {
   const lines = title.logoText.split("\n")
-  const containerRef = React.useRef<HTMLDivElement | null>(null)
+  const containerRef = React.useRef<HTMLHeadingElement | null>(null)
 
   // Per-character reveal driven by GSAP. The opacity/transform fall back to
   // their final state if GSAP fails to load, so we never render invisible
@@ -254,9 +254,9 @@ function HeroLogo({ title }: { title: CatalogTitle }) {
   }, [title.slug])
 
   return (
-    <div ref={containerRef} className="flex flex-col gap-1">
+    <h1 ref={containerRef} className="flex flex-col gap-1">
       {lines.map((line, lineIndex) => (
-        <h1
+        <span
           key={`${line}-${lineIndex}`}
           className="text-balance font-extrabold uppercase leading-[0.95] tracking-tight text-white drop-shadow-[0_8px_24px_rgba(0,0,0,0.6)]"
           style={{
@@ -275,9 +275,9 @@ function HeroLogo({ title }: { title: CatalogTitle }) {
               {char}
             </span>
           ))}
-        </h1>
+        </span>
       ))}
-    </div>
+    </h1>
   )
 }
 
@@ -383,6 +383,7 @@ function HeroBillboard({
       data-hero-variant="billboard"
       className={cn("relative isolate -mt-14 overflow-hidden md:-mt-16", "vision-hero")}
     >
+      <h1 className="sr-only">Vsion: WorldStreet originals and exclusives</h1>
       <div className="relative w-full overflow-hidden">
         {/* Ambient wash — the ACTIVE panel's artwork, over-scaled and heavily
             blurred so its baked-in billing text can never read, then darkened

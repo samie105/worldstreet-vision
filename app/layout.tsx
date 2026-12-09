@@ -37,9 +37,11 @@ export const metadata: Metadata = {
   },
   description: DESCRIPTION,
   applicationName: "Vsion",
+  // "./" resolves against metadataBase, so every page names its own production URL as canonical.
+  alternates: { canonical: "./" },
   // Links and previews always name the production host, even from staging (where NEXT_PUBLIC_APP_URL is local).
   metadataBase: new URL(VISION_PRODUCTION_ORIGIN),
-  // Favicon, OG and X card images come from app/icon.svg, app/opengraph-image.tsx and app/twitter-image.tsx.
+  // Favicon, OG and X card images come from app/icon.svg, app/opengraph-image.png and app/twitter-image.png (static, from the 9 Dec OG set).
   openGraph: {
     type: "website",
     siteName: "Vsion",

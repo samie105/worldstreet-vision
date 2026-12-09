@@ -6,6 +6,9 @@ import { getTitleById } from "@/lib/catalog/queries"
 import { joinWatchParty } from "@/lib/actions/watch-party"
 import { ensureProfileForUser } from "@/lib/actions/profile"
 
+// Invite links are private: keep them out of search.
+export const metadata = { title: "Join a watch party", robots: { index: false, follow: false } }
+
 interface InvitePageProps {
   params: Promise<{ code: string }>
   searchParams: Promise<{ token?: string }>
