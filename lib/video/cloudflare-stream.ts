@@ -75,7 +75,20 @@ export async function getCloudflareStreamVideo(uid: string): Promise<StreamVideo
  * Cloudflare Stream signed tokens use RS256. The token replaces the video UID
  * in playback URLs, which keeps HLS manifests and thumbnail endpoints private.
  */
-export function createCloudflareStreamToken(videoUid: string, expiresInSeconds = 60 * 5): string {
+export interface StreamTokenOptions {
+  /**
+   * Limit playback to these ISO-3166 countries (Cloudflare `accessRules`).
+   * Used for sponsored and regional location licences so the video itself
+   * refuses to play outside the licensed area, not just our page.
+   */
+  allowCountries?: string[]
+}
+
+export function createCloudflareStreamToken(
+  videoUid: string,
+  expiresInSeconds = 60 * 5,
+  options: StreamTokenOptions = {},
+): string {
   if (!env.cloudflare.streamSigningKeyId || !env.cloudflare.streamSigningPrivateKey) {
     throw new Error("Cloudflare Stream signing keys are not configured")
   }
@@ -86,10 +99,16 @@ export function createCloudflareStreamToken(videoUid: string, expiresInSeconds =
     typ: "JWT",
     kid: env.cloudflare.streamSigningKeyId,
   }
-  const payload = {
+  const payload: Record<string, unknown> = {
     sub: videoUid,
     kid: env.cloudflare.streamSigningKeyId,
     exp,
+  }
+  if (options.allowCountries && options.allowCountries.length > 0) {
+    payload.accessRules = [
+      { type: "ip.geoip.country", action: "allow", country: options.allowCountries },
+      { type: "any", action: "block" },
+    ]
   }
 
   const encodedHeader = base64url(JSON.stringify(header))
@@ -107,8 +126,9 @@ export function signCloudflarePlayback(
   videoUid: string,
   signed = true,
   expiresInSeconds = 60 * 5,
+  options: StreamTokenOptions = {},
 ): CloudflarePlaybackResult {
-  const token = signed ? createCloudflareStreamToken(videoUid, expiresInSeconds) : videoUid
+  const token = signed ? createCloudflareStreamToken(videoUid, expiresInSeconds, options) : videoUid
   const host = env.cloudflare.streamDeliveryHost
   return {
     videoUid,

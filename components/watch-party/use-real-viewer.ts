@@ -16,7 +16,7 @@ import { useAuth, type AuthUser } from "@/components/auth-provider"
  * `requireRealAuthUser()` / `getRealAuthUser()`, so the userId here always
  * matches the ids stored in `participants[]` and minted into Ably tokens.
  */
-export function useRealViewer(): AuthUser | null {
+function useClerkBackedViewer(): AuthUser | null {
   const { user: fallbackUser } = useAuth()
   const { user: clerkUser, isLoaded: clerkLoaded, isSignedIn: clerkSignedIn } = useUser()
 
@@ -34,3 +34,13 @@ export function useRealViewer(): AuthUser | null {
     return fallbackUser
   }, [clerkLoaded, clerkSignedIn, clerkUser, fallbackUser])
 }
+
+/** Local dev without a Clerk key: no ClerkProvider is mounted, so `useUser()` would throw. */
+function useAppViewer(): AuthUser | null {
+  return useAuth().user
+}
+
+// The key is inlined at build time, so this choice never changes between renders.
+export const useRealViewer: () => AuthUser | null = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
+  ? useClerkBackedViewer
+  : useAppViewer

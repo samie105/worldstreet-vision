@@ -18,3 +18,26 @@ export function isDevAuthBypassEnabled(): boolean {
   const client = process.env.NEXT_PUBLIC_DEV_AUTH_BYPASS
   return server === "true" || client === "true"
 }
+
+/** Cookie that lets a local tester act as a second, non-admin user. */
+export const DEV_AS_COOKIE = "vision_dev_as"
+
+export type DevAuthUser = Omit<typeof DEV_AUTH_USER, "role"> & { role: "user" | "admin" }
+
+/**
+ * Dev-only identity switch. With no alias you are the shared admin tester;
+ * `?u=viewer2` on /api/dev/as becomes `dev-user-viewer2`, a plain user, so
+ * buying another producer's film or following a channel can be tested.
+ */
+export function resolveDevAuthUser(alias: string | undefined | null): DevAuthUser {
+  const clean = (alias ?? "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 24)
+  if (!clean) return { ...DEV_AUTH_USER }
+  return {
+    ...DEV_AUTH_USER,
+    userId: `dev-user-${clean}`,
+    email: `${clean}@worldstreet.dev`,
+    firstName: clean.charAt(0).toUpperCase() + clean.slice(1),
+    lastName: "Tester",
+    role: "user",
+  }
+}

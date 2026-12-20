@@ -11,7 +11,14 @@ import "server-only"
 
 import { auth as clerkAuth, currentUser as clerkCurrentUser } from "@clerk/nextjs/server"
 
-import { DEV_AUTH_USER, isDevAuthBypassEnabled } from "@/lib/auth/dev-bypass"
+import { cookies } from "next/headers"
+
+import {
+  DEV_AS_COOKIE,
+  isDevAuthBypassEnabled,
+  resolveDevAuthUser,
+  type DevAuthUser,
+} from "@/lib/auth/dev-bypass"
 
 interface AuthResult {
   userId: string | null
@@ -30,6 +37,17 @@ export function isDevAuthBypass(): boolean {
   return isDevAuthBypassEnabled()
 }
 
+/** The bypass identity for this request (honours the dev "act as" cookie). */
+export async function getDevBypassUser(): Promise<DevAuthUser> {
+  let alias: string | undefined
+  try {
+    alias = (await cookies()).get(DEV_AS_COOKIE)?.value
+  } catch {
+    alias = undefined // outside a request scope
+  }
+  return resolveDevAuthUser(alias)
+}
+
 /**
  * Server-side auth wrapper. Use this in server actions and route handlers
  * instead of importing `auth()` from `@clerk/nextjs/server` directly so we
@@ -37,7 +55,7 @@ export function isDevAuthBypass(): boolean {
  */
 export async function auth(): Promise<AuthResult> {
   if (isDevAuthBypass()) {
-    return { userId: DEV_AUTH_USER.userId }
+    return { userId: (await getDevBypassUser()).userId }
   }
   const result = await clerkAuth()
   return { userId: result.userId ?? null }
@@ -45,13 +63,14 @@ export async function auth(): Promise<AuthResult> {
 
 export async function currentUser(): Promise<CurrentUserResult | null> {
   if (isDevAuthBypass()) {
+    const dev = await getDevBypassUser()
     return {
-      id: DEV_AUTH_USER.userId,
-      emailAddresses: [{ emailAddress: DEV_AUTH_USER.email }],
-      firstName: DEV_AUTH_USER.firstName,
-      lastName: DEV_AUTH_USER.lastName,
-      imageUrl: DEV_AUTH_USER.imageUrl,
-      publicMetadata: { role: DEV_AUTH_USER.role },
+      id: dev.userId,
+      emailAddresses: [{ emailAddress: dev.email }],
+      firstName: dev.firstName,
+      lastName: dev.lastName,
+      imageUrl: dev.imageUrl,
+      publicMetadata: { role: dev.role },
     }
   }
   const user = await clerkCurrentUser()

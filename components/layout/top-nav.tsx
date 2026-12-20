@@ -17,6 +17,8 @@ import {
   Moon02Icon,
   Sun03Icon,
   Search01Icon,
+  Film01Icon,
+  MapsLocation01Icon,
 } from "@hugeicons/core-free-icons"
 
 import { cn } from "@/lib/utils"
@@ -231,6 +233,8 @@ export function TopNav({ recommendations = [] }: TopNavProps) {
                   icon={UserMultipleIcon}
                   label="Watch Together"
                 />
+                <PopoverNavLink href="/rentals" icon={MapsLocation01Icon} label="My rentals" />
+                <PopoverNavLink href="/studio" icon={Film01Icon} label="Producer Studio" />
                 <PopoverNavLink href="/settings" icon={Settings01Icon} label="Settings" />
                 <button
                   onClick={() => signOut()}

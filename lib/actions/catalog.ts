@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 
-import { requireAdminUser } from "@/lib/auth/clerk"
+import { ForbiddenError, requireAdminUser, requireAuthUser, type VisionAuthUser } from "@/lib/auth/clerk"
+import VisionProducer from "@/models/VisionProducer"
 import { connectDB } from "@/lib/db/mongodb"
 import VisionAsset from "@/models/VisionAsset"
 import VisionRail from "@/models/VisionRail"
@@ -25,7 +26,7 @@ const titleInputSchema = z.object({
   releaseYear: z.number().int().min(1900).max(2100).optional(),
   durationSeconds: z.number().int().min(0).max(60 * 60 * 24).optional(),
   maturityRating: z.enum(["g", "pg", "pg13", "r"]).optional(),
-  status: z.enum(["draft", "scheduled", "published", "archived"]).optional(),
+  status: z.enum(["draft", "scheduled", "published", "archived", "pending_review", "rejected"]).optional(),
   publishAt: z.string().nullable().optional(),
   posterUrl: z.string().url().optional().or(z.literal("")),
   backdropUrl: z.string().url().optional().or(z.literal("")),
@@ -138,7 +139,7 @@ export async function createCloudflareStreamDirectUpload(
   input: CreateUploadInput,
 ): Promise<CatalogResult<{ uploadUrl: string; assetId: string }>> {
   try {
-    const admin = await requireAdminUser()
+    const admin = input.titleId ? await requireTitleEditor(input.titleId) : await requireAdminUser()
     await connectDB()
 
     const title = input.titleId ? await VisionTitle.findById(input.titleId) : null
@@ -185,10 +186,11 @@ export async function getAssetProcessingStatus(
   }>
 > {
   try {
-    await requireAdminUser()
     await connectDB()
     const asset = await VisionAsset.findById(assetId)
     if (!asset) return { success: false, error: "Asset not found" }
+    if (asset.titleId) await requireTitleEditor(asset.titleId)
+    else await requireAdminUser()
     return {
       success: true,
       data: {
@@ -209,8 +211,12 @@ export async function attachAssetToTitle(
   role: "trailer" | "feature",
 ): Promise<CatalogResult<CatalogTitle>> {
   try {
-    await requireAdminUser()
+    await requireTitleEditor(titleId)
     await connectDB()
+    const asset = await VisionAsset.findById(assetId, { titleId: 1 })
+    if (!asset || (asset.titleId && asset.titleId !== titleId)) {
+      return { success: false, error: "Asset not found" }
+    }
     const update =
       role === "trailer"
         ? { trailerAssetId: assetId }
@@ -272,6 +278,23 @@ function buildSearchTerms(input: Partial<TitleInput>): string[] {
     .join(" ")
     .toLowerCase()
   return Array.from(new Set(parts.split(/[^a-z0-9]+/g).filter((s) => s.length > 2))).slice(0, 64)
+}
+
+/**
+ * Admins can edit any title; an approved producer can edit media on titles
+ * they own (used by the Studio uploader, which reuses these actions).
+ */
+async function requireTitleEditor(titleId: string): Promise<VisionAuthUser> {
+  const user = await requireAuthUser()
+  if (user.role === "admin") return user
+  await connectDB()
+  const title = await VisionTitle.findById(titleId, { producerId: 1, status: 1 })
+  if (!title?.producerId) throw new ForbiddenError()
+  const producer = await VisionProducer.findById(title.producerId, { authUserId: 1, status: 1 })
+  if (!producer || producer.authUserId !== user.userId || producer.status !== "approved") {
+    throw new ForbiddenError()
+  }
+  return user
 }
 
 function errorResult<T>(error: unknown): CatalogResult<T> {

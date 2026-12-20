@@ -1,4 +1,10 @@
-import type { VisionMaturityRating, VisionTitleStatus } from "@/models/VisionTitle"
+import type {
+  IVisionTitlePricing,
+  IVisionTitleRentals,
+  VisionMaturityRating,
+  VisionTitleLicence,
+  VisionTitleStatus,
+} from "@/models/VisionTitle"
 
 export type TitleKind = "movie" | "series"
 
@@ -62,6 +68,13 @@ export interface CatalogTitle {
   logoText: string
   /** Populated on series detail responses only. */
   seasons?: SeriesSeason[]
+  /** Marketplace fields. Optional so mock/demo titles stay valid; read via lib/marketplace/pricing.ts. */
+  producerId?: string | null
+  reviewNote?: string
+  licence?: VisionTitleLicence
+  pricing?: IVisionTitlePricing
+  rentals?: IVisionTitleRentals
+  viewCount?: number
 }
 
 export type TitleBadge =

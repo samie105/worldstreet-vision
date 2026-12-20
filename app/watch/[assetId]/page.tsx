@@ -15,6 +15,7 @@ import { connectDB } from "@/lib/db/mongodb"
 import VisionWatchProgress from "@/models/VisionWatchProgress"
 import { WatchExperience } from "@/components/player/watch-experience"
 import { withPartyQueryOnWatchHref } from "@/lib/watch-party/watch-url"
+import { canWatch } from "@/lib/marketplace/access"
 
 interface WatchPageProps {
   params: Promise<{ assetId: string }>
@@ -40,6 +41,14 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
   const activeProfile = await getActiveViewerProfile()
   if (activeProfile?.isKid && !isKidSafeTitle(title)) redirect("/")
 
+  // Marketplace gate — no playback URL is built for a viewer without access.
+  // Trailers stay free so a locked film can still be previewed.
+  const access = asset.kind === "trailer" ? null : await canWatch(title, viewer)
+  if (access && !access.allowed) {
+    if (title) redirect(`/title/${title.slug}?unlock=1`)
+    notFound()
+  }
+
   // Use a 6-hour TTL so the signed manifest URL stays valid for the full
   // length of any movie/episode and any watch-party session (max 6h).
   const PLAYBACK_TOKEN_TTL_SECONDS = 60 * 60 * 6
@@ -53,7 +62,9 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
         posterUrl: asset.demoPosterUrl ?? "",
         iframeUrl: "",
       }
-    : signCloudflarePlayback(asset.cloudflareVideoUid!, asset.signed, PLAYBACK_TOKEN_TTL_SECONDS)
+    : signCloudflarePlayback(asset.cloudflareVideoUid!, asset.signed, PLAYBACK_TOKEN_TTL_SECONDS, {
+        allowCountries: access?.allowed ? access.allowCountries : undefined,
+      })
   let resumeAt = 0
   let partyInitialIsPlaying: boolean | null = null
   let partyPlaybackResolved = false

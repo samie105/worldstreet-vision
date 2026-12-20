@@ -42,6 +42,21 @@ export const env = {
     streamSigningPrivateKey: optional("CLOUDFLARE_STREAM_SIGNING_PRIVATE_KEY"),
     streamDeliveryHost: optional("CLOUDFLARE_STREAM_DELIVERY_HOST") ?? "videodelivery.net",
   },
+  /**
+   * Central WorldStreet wallet (server-to-server). Optional so the app boots
+   * without it; lib/payments/wallet.ts falls back to a dev wallet outside
+   * production and refuses to charge in production when unset.
+   */
+  wallet: {
+    apiUrl: (optional("WALLET_API_URL") ?? "").replace(/\/+$/, ""),
+    serviceToken: optional("WALLET_SERVICE_TOKEN"),
+    /**
+     * Path for crediting an earner. UNCONFIRMED — livestream gifts already
+     * credit streamers; set this to that endpoint once the wallet team shares
+     * it. `{userId}` is replaced with the Clerk id.
+     */
+    creditPath: optional("WALLET_CREDIT_PATH") ?? "/v1/wallet/{userId}/credits",
+  },
   ably: {
     get apiKey() {
       return required("ABLY_API_KEY")

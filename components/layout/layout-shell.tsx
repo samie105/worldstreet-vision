@@ -8,8 +8,11 @@ import { TopNav } from "@/components/layout/top-nav"
 import { SiteFooter } from "@/components/layout/site-footer"
 import type { CatalogTitle } from "@/lib/catalog/types"
 
-const CINEMATIC_PREFIXES = ["/watch"]
-const ADMIN_PREFIX = "/admin"
+const CINEMATIC_PREFIXES = ["/watch", "/screen"]
+/** Routes that bring their own console shell (sidebar) instead of the top nav. */
+const CONSOLE_PREFIXES = ["/admin", "/studio"]
+/** Console-prefixed routes that still use the regular viewer chrome. */
+const CONSOLE_EXCEPTIONS = ["/studio/apply"]
 const HIDE_NAV_PREFIXES = ["/login", "/register", "/invite"]
 
 interface LayoutShellProps {
@@ -19,7 +22,8 @@ interface LayoutShellProps {
 
 export function LayoutShell({ children, recommendations = [] }: LayoutShellProps) {
   const pathname = usePathname()
-  const isAdmin = pathname === ADMIN_PREFIX || pathname.startsWith(`${ADMIN_PREFIX}/`)
+  const matches = (prefix: string) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  const isAdmin = CONSOLE_PREFIXES.some(matches) && !CONSOLE_EXCEPTIONS.some(matches)
   const isCinematic = CINEMATIC_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   )

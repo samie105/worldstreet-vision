@@ -5,7 +5,7 @@ import VisionAsset from "@/models/VisionAsset"
 import { serializeAsset } from "@/lib/catalog/serializers"
 import { Badge } from "@/components/ui/badge"
 import { cn, formatDuration, relativeTime } from "@/lib/utils"
-import { buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button-variants"
 
 export const dynamic = "force-dynamic"
 

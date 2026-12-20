@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth/runtime"
 import { isDevAuthBypassEnabled } from "@/lib/auth/dev-bypass"
 import { connectDB } from "@/lib/db/mongodb"
 import { getActiveViewerProfile } from "@/lib/profiles/active-profile"
+import { maybeCountView } from "@/lib/marketplace/views"
 import VisionProfile from "@/models/VisionProfile"
 import VisionWatchProgress from "@/models/VisionWatchProgress"
 
@@ -71,6 +72,15 @@ export async function saveWatchProgress(
         sort: { lastWatchedAt: -1 },
       },
     )
+
+    // Marketplace: one counted view per account per title, once it's been
+    // watched long enough. Feeds producer view totals and the 500 unlock.
+    await maybeCountView({
+      userId,
+      titleId: input.titleId,
+      positionSeconds: input.positionSeconds,
+      durationSeconds: input.durationSeconds,
+    })
 
     // NOTE: `recentlyViewed` intentionally stays account-level — it is a flat
     // string[] of titleIds on the account document, so stamping per-profile

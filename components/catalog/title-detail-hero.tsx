@@ -21,6 +21,7 @@ import { TitleListButton } from "@/components/catalog/title-list-button"
 import { cn, formatDurationCompact } from "@/lib/utils"
 import { posterAtWidth } from "@/lib/catalog/poster"
 import type { CatalogTitle } from "@/lib/catalog/types"
+import { UnlockButton, type TitleAccessUi } from "@/components/marketplace/unlock-button"
 
 function ratingHeroLabel(rating: CatalogTitle["maturityRating"]): string {
   const map: Record<CatalogTitle["maturityRating"], string> = {
@@ -39,6 +40,12 @@ interface TitleDetailHeroProps {
   mainHref: string | null
   trailerHref: string | null
   watchTogetherHref: string | null
+  /** Marketplace: when locked, Play becomes a pay-to-watch button. */
+  access?: TitleAccessUi | null
+  /** Producer channel, shown instead of "WorldStreet Original". */
+  producer?: { name: string; slug: string } | null
+  /** "Rent for a location" link when the producer allows rentals. */
+  rentHref?: string | null
 }
 
 const flowParent = {
@@ -79,7 +86,11 @@ export function TitleDetailHero({
   mainHref,
   trailerHref,
   watchTogetherHref,
+  access = null,
+  producer = null,
+  rentHref = null,
 }: TitleDetailHeroProps) {
+  const locked = Boolean(access?.locked)
   const [creditsOpen, setCreditsOpen] = React.useState(false)
 
   const movieLockMobile = title.kind === "movie"
@@ -148,7 +159,7 @@ export function TitleDetailHero({
             >
               {art ? (
                 <motion.div variants={flowItem} className="mb-5 shrink-0 md:mb-7">
-                  <div className="relative aspect-[2/3] w-[38vw] max-w-[190px] overflow-hidden rounded-xl shadow-[0_40px_110px_-30px_rgba(0,0,0,0.95)] ring-1 ring-white/12 md:w-[15vw] md:max-w-[230px]">
+                  <div className="relative aspect-[2/3] w-[min(38vw,18dvh)] max-w-[190px] overflow-hidden rounded-xl shadow-[0_40px_110px_-30px_rgba(0,0,0,0.95)] ring-1 ring-white/12 md:w-[min(15vw,20vh)] md:max-w-[230px]">
                     <Image
                       src={art}
                       alt={title.title}
@@ -162,7 +173,7 @@ export function TitleDetailHero({
                 </motion.div>
               ) : null}
 
-              <motion.div variants={flowItem} className="relative min-h-0 max-md:flex-shrink">
+              <motion.div variants={flowItem} className="relative shrink-0">
                 {/* Rating · duration stays top-right; keep its column narrow on mobile */}
                 <div className="pointer-events-none absolute right-0 top-0 z-10 flex max-w-[5rem] flex-col items-end gap-0.5 text-right sm:max-w-[13rem] md:max-w-[min(100%,11rem)]">
                   <p className="text-2xl font-extralight leading-none tracking-tight text-white/95 tabular-nums sm:text-4xl md:text-5xl">
@@ -183,9 +194,19 @@ export function TitleDetailHero({
                 <div className="flex flex-col pr-[clamp(5rem,26vw,6.5rem)] sm:pr-[min(13rem,34%)] md:pr-[min(13rem,34%)] lg:pr-[min(11rem,30%)]">
                   <div className="flex flex-col gap-0.5 md:gap-1">
                     <div className="flex flex-wrap items-center gap-1.5 md:gap-2">
-                      <span className="rounded-full bg-primary/[0.12] px-2.5 py-0.5 text-[9px] font-normal uppercase tracking-[0.14em] text-primary backdrop-blur-md sm:text-[10px]">
-                        WorldStreet Original
-                      </span>
+                      {producer ? (
+                        <Link
+                          href={`/producer/${producer.slug}`}
+                          data-testid="title-producer"
+                          className="rounded-full bg-primary/[0.12] px-2.5 py-0.5 text-[9px] font-normal uppercase tracking-[0.14em] text-primary backdrop-blur-md hover:bg-primary/[0.2] sm:text-[10px]"
+                        >
+                          {producer.name}
+                        </Link>
+                      ) : (
+                        <span className="rounded-full bg-primary/[0.12] px-2.5 py-0.5 text-[9px] font-normal uppercase tracking-[0.14em] text-primary backdrop-blur-md sm:text-[10px]">
+                          WorldStreet Original
+                        </span>
+                      )}
                       <span className={glassPill}>{title.releaseYear}</span>
                       <span className={`${glassPill} capitalize`}>{title.kind}</span>
                       {title.kind === "series" && title.seasons?.length ? (
@@ -209,6 +230,11 @@ export function TitleDetailHero({
                       {title.tagline}
                     </p>
                   ) : null}
+                  {access?.note ? (
+                    <p data-testid="title-access-note" className="mt-1.5 text-xs font-medium text-primary sm:text-sm">
+                      {access.note}
+                    </p>
+                  ) : null}
                 </div>
               </motion.div>
 
@@ -217,7 +243,9 @@ export function TitleDetailHero({
                 variants={flowItem}
                 className="mt-4 hidden flex-wrap items-center gap-2 md:flex md:gap-2.5"
               >
-                {mainHref ? (
+                {locked && access ? (
+                  <UnlockButton access={access} className={playBtnPrimary} testId="title-unlock" />
+                ) : mainHref ? (
                   <Link href={mainHref} data-testid="title-play" className={playBtnPrimary}>
                     <HugeiconsIcon icon={PlayIcon} strokeWidth={2.25} className="size-4" />
                     {resumeProgressSeconds > 5 ? "Resume" : title.kind === "series" ? "Play S1 · E1" : "Play"}
@@ -242,6 +270,11 @@ export function TitleDetailHero({
                     Watch together
                   </Link>
                 ) : null}
+                {rentHref ? (
+                  <Link href={rentHref} data-testid="title-rent" className={glassBtn}>
+                    Rent for a location
+                  </Link>
+                ) : null}
                 <TitleListButton
                   titleId={title._id}
                   className={`${glassBtn} shadow-none [&]:border-transparent [&]:ring-0`}
@@ -254,7 +287,9 @@ export function TitleDetailHero({
 
               {/* Mobile: primary + More popover */}
               <motion.div variants={flowItem} className="mt-2 flex shrink-0 items-center gap-2 md:hidden">
-                {mainHref ? (
+                {locked && access ? (
+                  <UnlockButton access={access} className={`${playBtnPrimary} shrink-0`} testId="title-unlock-mobile" />
+                ) : mainHref ? (
                   <Link href={mainHref} data-testid="title-play-mobile" className={`${playBtnPrimary} shrink-0`}>
                     <HugeiconsIcon icon={PlayIcon} strokeWidth={2.25} className="size-4" />
                     {resumeProgressSeconds > 5 ? "Resume" : title.kind === "series" ? "Play S1 · E1" : "Play"}
@@ -272,6 +307,7 @@ export function TitleDetailHero({
                   titleId={title._id}
                   trailerHref={trailerHref}
                   watchTogetherHref={watchTogetherHref}
+                  rentHref={rentHref}
                   onOpenCredits={() => setCreditsOpen(true)}
                 />
               </motion.div>
@@ -337,11 +373,13 @@ function TitleActionsMorePopover({
   titleId,
   trailerHref,
   watchTogetherHref,
+  rentHref = null,
   onOpenCredits,
 }: {
   titleId: string
   trailerHref: string | null
   watchTogetherHref: string | null
+  rentHref?: string | null
   onOpenCredits: () => void
 }) {
   return (
@@ -370,6 +408,11 @@ function TitleActionsMorePopover({
             <Link href={watchTogetherHref} className={heroMenuLink} prefetch data-testid="title-watch-together-more">
               <HugeiconsIcon icon={UserMultipleIcon} strokeWidth={2} className="size-4" />
               Watch together
+            </Link>
+          ) : null}
+          {rentHref ? (
+            <Link href={rentHref} className={heroMenuLink} prefetch data-testid="title-rent-more">
+              Rent for a location
             </Link>
           ) : null}
           <TitleListRow titleId={titleId} />

@@ -16,6 +16,8 @@ import { isDevAuthBypassEnabled } from "@/lib/auth/dev-bypass"
 import { listTitles } from "@/lib/catalog/queries"
 import { resolveVisionAppUrl } from "@/lib/site"
 import { cn } from "@/lib/utils"
+import { FxProvider } from "@/components/marketplace/money"
+import { getMarketplaceSettings } from "@/lib/marketplace/settings"
 
 const publicSans = Public_Sans({
   subsets: ["latin"],
@@ -65,7 +67,10 @@ export const metadata: Metadata = {
 const isProduction = process.env.NODE_ENV === "production"
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const recommendations = await listTitles({ limit: 10 }).catch(() => [])
+  const [recommendations, { ngnPerUsd }] = await Promise.all([
+    listTitles({ limit: 10 }).catch(() => []),
+    getMarketplaceSettings(),
+  ])
 
   const tree = (
     <html
@@ -88,7 +93,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <AuthGate>
                   <TooltipProvider>
                     <ProfilePickerGate>
-                      <LayoutShell recommendations={recommendations}>{children}</LayoutShell>
+                      <FxProvider ngnPerUsd={ngnPerUsd}>
+                        <LayoutShell recommendations={recommendations}>{children}</LayoutShell>
+                      </FxProvider>
                     </ProfilePickerGate>
                   </TooltipProvider>
                 </AuthGate>

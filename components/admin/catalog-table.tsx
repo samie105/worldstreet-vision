@@ -14,6 +14,8 @@ const STATUS_VARIANT: Record<CatalogTitle["status"], React.ComponentProps<typeof
   scheduled: "outline",
   published: "new",
   archived: "destructive",
+  pending_review: "premium",
+  rejected: "outline",
 }
 
 export function CatalogTable({ titles }: { titles: CatalogTitle[] }) {

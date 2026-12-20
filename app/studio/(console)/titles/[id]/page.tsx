@@ -1,0 +1,61 @@
+import { notFound, redirect } from "next/navigation"
+import mongoose from "mongoose"
+
+import { getAuthUser } from "@/lib/auth/clerk"
+import { getAssetsForTitle, getTitleById } from "@/lib/catalog/queries"
+import { commissionFor, getProducerForUser, isMonetised } from "@/lib/marketplace/producers"
+import { getMarketplaceSettings } from "@/lib/marketplace/settings"
+import { Panel } from "@/components/marketplace/form"
+import { TitleAssetsManager } from "@/components/admin/title-assets-manager"
+import { StudioPricingForm } from "@/components/studio/pricing-form"
+import { StudioTitleDetailsForm } from "@/components/studio/title-details-form"
+import { StudioTitleSubmitBar } from "@/components/studio/title-submit-bar"
+
+export const dynamic = "force-dynamic"
+
+export default async function StudioTitlePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  if (!mongoose.isValidObjectId(id)) notFound()
+  const user = await getAuthUser()
+  const producer = user ? await getProducerForUser(user.userId) : null
+  if (!producer) redirect("/studio/apply")
+
+  const title = await getTitleById(id)
+  if (!title || title.producerId !== String(producer._id)) notFound()
+
+  const [assets, settings, commissionPct] = await Promise.all([
+    getAssetsForTitle(title._id),
+    getMarketplaceSettings(),
+    commissionFor(producer),
+  ])
+  const feature = assets.find((a) => a._id === title.mainAssetId)
+
+  return (
+    <div className="flex max-w-4xl flex-col gap-6">
+      <div>
+        <p className="text-sm text-muted-foreground">Film</p>
+        <h2 className="text-2xl font-semibold tracking-tight">{title.title}</h2>
+      </div>
+
+      <StudioTitleSubmitBar
+        title={title}
+        hasFeature={Boolean(feature)}
+        devSampleAvailable={process.env.NODE_ENV !== "production"}
+      />
+
+      <TitleAssetsManager title={title} assets={assets} />
+
+      <StudioPricingForm
+        title={title}
+        monetised={isMonetised(producer)}
+        threshold={settings.monetiseThreshold}
+        commissionPct={commissionPct}
+        defaultAccessHours={settings.defaultAccessHours}
+      />
+
+      <Panel title="Details" description="What viewers see on the film's page.">
+        <StudioTitleDetailsForm title={title} />
+      </Panel>
+    </div>
+  )
+}

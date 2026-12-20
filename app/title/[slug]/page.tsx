@@ -12,6 +12,11 @@ import { TitleDetailHero } from "@/components/catalog/title-detail-hero"
 import { SeriesEpisodes } from "@/components/catalog/series-episodes"
 import { connectDB } from "@/lib/db/mongodb"
 import VisionWatchProgress from "@/models/VisionWatchProgress"
+import VisionProducer from "@/models/VisionProducer"
+import { canWatch } from "@/lib/marketplace/access"
+import { getWalletUsdBalanceMinor } from "@/lib/payments/wallet"
+import { countryName } from "@/components/marketplace/form"
+import type { TitleAccessUi } from "@/components/marketplace/unlock-button"
 
 interface PageProps {
   params: Promise<{ slug: string }>
@@ -53,6 +58,26 @@ export default async function TitlePage({ params }: PageProps) {
   // Kids enforcement (deep-link protection): kid profiles can't open detail
   // pages for non-kid-safe titles.
   if (activeProfile?.isKid && !isKidSafeTitle(title)) redirect("/")
+
+  // Marketplace: unpublished producer films are only visible to their
+  // producer and admins; everyone else gets a 404.
+  let producer: { name: string; slug: string; authUserId: string; status: string } | null = null
+  if (title.producerId) {
+    try {
+      await connectDB()
+      const p = await VisionProducer.findById(title.producerId, {
+        channelName: 1,
+        slug: 1,
+        authUserId: 1,
+        status: 1,
+      }).lean()
+      if (p) producer = { name: p.channelName, slug: p.slug, authUserId: p.authUserId, status: p.status }
+    } catch {
+      producer = null
+    }
+  }
+  const isOwnerOrAdmin = viewer?.role === "admin" || (producer && viewer?.userId === producer.authUserId)
+  if (title.status !== "published" && title.producerId && !isOwnerOrAdmin) notFound()
 
   let progressSeconds = 0
   // Per-episode progress for series \u2014 lets the episode list render Continue
@@ -105,7 +130,43 @@ export default async function TitlePage({ params }: PageProps) {
   const resumeQS = progressSeconds > 5 ? `?t=${Math.floor(progressSeconds)}` : ""
   const mainHref = main ? `/watch/${main._id}${resumeQS}` : null
   const trailerHref = trailer ? `/watch/${trailer._id}` : null
-  const watchTogetherHref = main ? `/watch/${main._id}?party=new` : null
+
+  // Marketplace access: decides Play vs "Watch for $X" and the note under the tagline.
+  let access: TitleAccessUi | null = null
+  if (viewer && title.producerId) {
+    const decision = await canWatch(title, viewer)
+    if (!decision.allowed && decision.reason === "payment-required") {
+      access = {
+        locked: true,
+        offer: decision.offer,
+        titleId: title._id,
+        playHref: mainHref,
+        walletBalanceMinor: await getWalletUsdBalanceMinor(viewer.userId).catch(() => null),
+        note:
+          decision.offer.kind === "region" && decision.offer.sellerName
+            ? `Showing in your area through ${decision.offer.sellerName}`
+            : undefined,
+      }
+    } else if (decision.allowed) {
+      const hoursLeft = decision.expiresAt ? hoursUntil(decision.expiresAt) : null
+      const note =
+        decision.grant === "sponsored"
+          ? `Free to watch${decision.allowCountries?.[0] ? ` in ${countryName(decision.allowCountries[0])}` : ""} · presented by ${decision.sponsorName}`
+          : decision.grant === "purchase" || decision.grant === "region-purchase"
+            ? `Unlocked · ${hoursLeft}h left to watch`
+            : undefined
+      access = { locked: false, titleId: title._id, playHref: mainHref, note }
+    } else {
+      access = { locked: false, titleId: title._id, playHref: null, note: decision.message }
+    }
+  }
+  const locked = access?.locked ?? false
+  // A locked film can't be started as a watch party until the host has access.
+  const watchTogetherHref = main && !locked ? `/watch/${main._id}?party=new` : null
+  const rentHref =
+    title.producerId && title.status === "published" && title.rentals?.enabled && viewer?.userId !== producer?.authUserId
+      ? `/title/${title.slug}/rent`
+      : null
 
   return (
     <div
@@ -118,6 +179,9 @@ export default async function TitlePage({ params }: PageProps) {
         mainHref={mainHref}
         trailerHref={trailerHref}
         watchTogetherHref={watchTogetherHref}
+        access={access}
+        producer={producer && producer.status === "approved" ? { name: producer.name, slug: producer.slug } : null}
+        rentHref={rentHref}
       />
 
       {title.kind === "series" ? (
@@ -127,4 +191,9 @@ export default async function TitlePage({ params }: PageProps) {
       ) : null}
     </div>
   )
+}
+
+/** Whole hours (at least 1) until an ISO time — used for "41h left to watch". */
+function hoursUntil(iso: string): number {
+  return Math.max(1, Math.round((new Date(iso).getTime() - Date.now()) / 3_600_000))
 }

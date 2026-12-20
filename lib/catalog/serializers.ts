@@ -40,6 +40,32 @@ export function serializeTitle(doc: IVisionTitle): CatalogTitle {
     badge: nullable(obj.badge) as TitleBadge | null,
     logoText: String(obj.logoText ?? obj.title ?? ""),
     seasons: Array.isArray(obj.seasons) && obj.seasons.length > 0 ? (obj.seasons as CatalogTitle["seasons"]) : undefined,
+    producerId: nullable(obj.producerId),
+    reviewNote: String(obj.reviewNote ?? ""),
+    licence: (obj.licence ?? "owned") as CatalogTitle["licence"],
+    pricing: serializePricing(obj.pricing),
+    rentals: serializeRentals(obj.rentals),
+    viewCount: num(obj.viewCount),
+  }
+}
+
+function serializePricing(raw: unknown): NonNullable<CatalogTitle["pricing"]> {
+  const p = (raw ?? {}) as Record<string, unknown>
+  return {
+    mode: p.mode === "paid" ? "paid" : "free",
+    priceUsdMinor: num(p.priceUsdMinor),
+    accessHours: num(p.accessHours),
+  }
+}
+
+function serializeRentals(raw: unknown): NonNullable<CatalogTitle["rentals"]> {
+  const r = (raw ?? {}) as Record<string, unknown>
+  return {
+    enabled: r.enabled === true,
+    regionalPerDayUsdMinor: num(r.regionalPerDayUsdMinor),
+    sponsoredPerDayUsdMinor: num(r.sponsoredPerDayUsdMinor),
+    screeningPerDayUsdMinor: num(r.screeningPerDayUsdMinor),
+    exclusive: r.exclusive === true,
   }
 }
 

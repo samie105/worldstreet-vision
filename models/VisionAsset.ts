@@ -25,6 +25,9 @@ export interface IVisionAsset extends Document {
   posterTimeSeconds: number
   captions: IVisionAssetCaption[]
   uploadedBy: string
+  /** Direct MP4/HLS URL for free-to-stream sources (public domain, CC). Unsigned. */
+  demoPlaybackUrl?: string
+  demoPosterUrl?: string
   createdAt: Date
   updatedAt: Date
 }
@@ -61,6 +64,9 @@ const VisionAssetSchema = new Schema<IVisionAsset>(
       default: [],
     },
     uploadedBy: { type: String, default: "" },
+    // No defaults: older seeded docs carry these via the raw driver.
+    demoPlaybackUrl: { type: String },
+    demoPosterUrl: { type: String },
   },
   { timestamps: true, collection: "vision_assets" },
 )

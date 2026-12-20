@@ -13,6 +13,8 @@
     "lint": "eslint",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
+    "wallet:token": "node scripts/gen-wallet-service-token.mjs",
+    "wallet:check": "node scripts/check-wallet-token.mjs",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:visual": "playwright test tests/playwright/visual-audit.spec.ts",
