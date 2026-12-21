@@ -2,7 +2,8 @@
 
 import * as React from "react"
 
-import { formatNgn, formatNgnUsd, formatUsd } from "@/lib/marketplace/money"
+import { formatNgn, formatNgnUsd, formatUsd, ngnToUsdMinor } from "@/lib/marketplace/money"
+import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 
 const FxContext = React.createContext<number>(1500)
@@ -41,5 +42,46 @@ export function Money({ usdMinor, className }: { usdMinor: number; className?: s
         <span className="sr-only">)</span>
       </span>
     </span>
+  )
+}
+
+/**
+ * A price field in naira: "₦" before the number and the dollar amount it will
+ * charge, small, at the end. The value stays the naira string the user typed.
+ */
+export function NairaInput({
+  id,
+  value,
+  onChange,
+  placeholder,
+  className,
+}: {
+  id: string
+  value: string
+  onChange: (value: string) => void
+  placeholder?: string
+  className?: string
+}) {
+  const rate = React.useContext(FxContext)
+  const minor = value.trim() ? ngnToUsdMinor(value, rate) : Number.NaN
+  return (
+    <div className={cn("relative", className)}>
+      <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground">
+        ₦
+      </span>
+      <Input
+        id={id}
+        inputMode="numeric"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="pl-7 pr-16 tabular-nums"
+      />
+      {Number.isFinite(minor) ? (
+        <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[11px] tabular-nums text-muted-foreground">
+          ≈ {formatUsd(minor)}
+        </span>
+      ) : null}
+    </div>
   )
 }

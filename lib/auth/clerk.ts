@@ -1,5 +1,5 @@
 import { env } from "@/lib/env"
-import { isDevAuthBypassEnabled } from "@/lib/auth/dev-bypass"
+import { DEV_SIGNED_OUT_ALIAS, isDevAuthBypassEnabled } from "@/lib/auth/dev-bypass"
 import { auth, currentUser, getDevBypassUser } from "@/lib/auth/runtime"
 // Direct Clerk imports for the "real" auth helpers below \u2014 these intentionally
 // skip the dev-auth bypass so multi-user features (watch parties, live chat,
@@ -24,6 +24,7 @@ export type VisionRole = "user" | "admin"
 export async function getAuthUser(): Promise<VisionAuthUser | null> {
   if (isDevAuthBypassEnabled()) {
     const dev = await getDevBypassUser()
+    if (dev.userId === `dev-user-${DEV_SIGNED_OUT_ALIAS}`) return null
     return {
       userId: dev.userId,
       email: dev.email,

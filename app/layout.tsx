@@ -18,6 +18,7 @@ import { resolveVisionAppUrl } from "@/lib/site"
 import { cn } from "@/lib/utils"
 import { FxProvider } from "@/components/marketplace/money"
 import { getMarketplaceSettings } from "@/lib/marketplace/settings"
+import { getAuthUser } from "@/lib/auth/clerk"
 
 const publicSans = Public_Sans({
   subsets: ["latin"],
@@ -67,9 +68,10 @@ export const metadata: Metadata = {
 const isProduction = process.env.NODE_ENV === "production"
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [recommendations, { ngnPerUsd }] = await Promise.all([
+  const [recommendations, { ngnPerUsd }, viewer] = await Promise.all([
     listTitles({ limit: 10 }).catch(() => []),
     getMarketplaceSettings(),
+    getAuthUser().catch(() => null),
   ])
 
   const tree = (
@@ -94,7 +96,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   <TooltipProvider>
                     <ProfilePickerGate>
                       <FxProvider ngnPerUsd={ngnPerUsd}>
-                        <LayoutShell recommendations={recommendations}>{children}</LayoutShell>
+                        <LayoutShell recommendations={recommendations} signedIn={Boolean(viewer)}>
+                          {children}
+                        </LayoutShell>
                       </FxProvider>
                     </ProfilePickerGate>
                   </TooltipProvider>

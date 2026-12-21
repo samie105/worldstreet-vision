@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { COUNTRIES, Field, Notice, Panel, Select, Textarea } from "@/components/marketplace/form"
+import { Field, Notice, Panel, Textarea } from "@/components/marketplace/form"
+import { CountrySelect } from "@/components/marketplace/country-select"
 import { applyAsProducer } from "@/lib/actions/producers"
 import type { ProducerSummary } from "@/lib/marketplace/producers"
 
@@ -74,14 +75,7 @@ export function ProducerApplyForm({ producer }: { producer: ProducerSummary | nu
           <Textarea id="bio" value={bio} onChange={(e) => setBio(e.target.value)} maxLength={1000} />
         </Field>
         <Field label="Where are you based?" htmlFor="country">
-          <Select id="country" value={country} onChange={(e) => setCountry(e.target.value)}>
-            <option value="">Choose a country</option>
-            {COUNTRIES.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.name}
-              </option>
-            ))}
-          </Select>
+          <CountrySelect id="country" value={country} onValueChange={setCountry} />
         </Field>
         <label className="flex items-start gap-2 text-sm text-muted-foreground">
           <input

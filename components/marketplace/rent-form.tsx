@@ -5,10 +5,11 @@ import Link from "next/link"
 
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { COUNTRIES, Field, Notice, Panel, Select, countryName, newAttemptId } from "@/components/marketplace/form"
+import { COUNTRIES, Field, Notice, Panel, countryName, newAttemptId } from "@/components/marketplace/form"
+import { CountrySelect } from "@/components/marketplace/country-select"
 import { createRental, type RentalReceipt } from "@/lib/actions/rentals"
-import { splitCharge, usdToMinor } from "@/lib/marketplace/money"
-import { Money, useFx } from "@/components/marketplace/money"
+import { ngnToUsdMinor, splitCharge, usdMinorToNgnInput } from "@/lib/marketplace/money"
+import { Money, NairaInput, useFx } from "@/components/marketplace/money"
 import { RENTAL_MODE_LABELS, perDayRate, quoteRental, type RentalMode } from "@/lib/marketplace/rental-quote"
 import type { IVisionTitleRentals } from "@/models/VisionTitle"
 
@@ -37,14 +38,15 @@ export function RentForm({
   const [city, setCity] = React.useState("")
   const [startDate, setStartDate] = React.useState(todayIso())
   const [days, setDays] = React.useState("3")
-  const [viewerPrice, setViewerPrice] = React.useState("1")
+  const fx = useFx()
+  // Naira; a $1 starting point at today's rate.
+  const [viewerPrice, setViewerPrice] = React.useState(() => usdMinorToNgnInput(100, fx.rate))
   const [venue, setVenue] = React.useState("")
   const [renterName, setRenterName] = React.useState(defaultName)
   const [pending, startTransition] = React.useTransition()
   const [error, setError] = React.useState<string | null>(null)
   const [receipt, setReceipt] = React.useState<RentalReceipt | null>(null)
   const attempt = React.useRef("")
-  const fx = useFx()
 
   if (modes.length === 0) {
     return <Notice>The producer hasn&apos;t set any rental prices for this film yet.</Notice>
@@ -52,7 +54,7 @@ export function RentForm({
 
   const nDays = Number(days)
   const quote = quoteRental(rentals, mode, nDays)
-  const viewerPriceMinor = usdToMinor(viewerPrice || "0")
+  const viewerPriceMinor = ngnToUsdMinor(viewerPrice || "0", fx.rate)
   const short = quote.available && walletBalanceMinor != null && walletBalanceMinor < quote.feeUsdMinor
 
   if (receipt) {
@@ -138,13 +140,7 @@ export function RentForm({
       <Panel title="Where and when">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Country" htmlFor="rent-country">
-            <Select id="rent-country" value={country} onChange={(e) => setCountry(e.target.value)}>
-              {COUNTRIES.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.name}
-                </option>
-              ))}
-            </Select>
+            <CountrySelect id="rent-country" value={country} onValueChange={setCountry} />
           </Field>
           <Field
             label={mode === "screening" ? "City of the venue" : "City (optional)"}
@@ -166,16 +162,21 @@ export function RentForm({
           ) : null}
           {mode === "regional" ? (
             <Field
-              label="What viewers pay you (USD)"
+              label="What viewers pay you"
               htmlFor="rent-viewer-price"
               className="sm:col-span-2"
               hint={
-                Number.isFinite(viewerPriceMinor) && viewerPriceMinor > 0
-                  ? `You get ${fx.text(splitCharge(viewerPriceMinor, regionalCommissionPct).earnerMinor)} of every view (Vision keeps ${regionalCommissionPct}%). 0 = free in your area.`
-                  : "0 makes it free in your area."
+                Number.isFinite(viewerPriceMinor) && viewerPriceMinor > 0 ? (
+                  <>
+                    You get <Money usdMinor={splitCharge(viewerPriceMinor, regionalCommissionPct).earnerMinor} /> of every
+                    view (Vision keeps {regionalCommissionPct}%). 0 = free in your area.
+                  </>
+                ) : (
+                  "0 makes it free in your area."
+                )
               }
             >
-              <Input id="rent-viewer-price" inputMode="decimal" value={viewerPrice} onChange={(e) => setViewerPrice(e.target.value)} />
+              <NairaInput id="rent-viewer-price" value={viewerPrice} onChange={setViewerPrice} />
             </Field>
           ) : null}
           <Field
@@ -196,8 +197,19 @@ export function RentForm({
               {quote.available ? <Money usdMinor={quote.feeUsdMinor} /> : "—"}
             </p>
             <p className="text-xs text-muted-foreground">
-              {quote.available ? `${fx.text(quote.perDayUsdMinor)} × ${nDays} day${nDays === 1 ? "" : "s"}` : quote.reason}
-              {walletBalanceMinor != null ? ` · wallet ${fx.text(walletBalanceMinor)}` : ""}
+              {quote.available ? (
+                <>
+                  <Money usdMinor={quote.perDayUsdMinor} /> × {nDays} day{nDays === 1 ? "" : "s"}
+                </>
+              ) : (
+                quote.reason
+              )}
+              {walletBalanceMinor != null ? (
+                <>
+                  {" "}
+                  · wallet <Money usdMinor={walletBalanceMinor} />
+                </>
+              ) : null}
             </p>
           </div>
           <Button type="submit" disabled={pending || !quote.available || short} data-testid="rent-submit">

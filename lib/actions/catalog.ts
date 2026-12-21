@@ -1,6 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { headers } from "next/headers"
 import { z } from "zod"
 
 import { ForbiddenError, requireAdminUser, requireAuthUser, type VisionAuthUser } from "@/lib/auth/clerk"
@@ -10,6 +11,8 @@ import VisionAsset from "@/models/VisionAsset"
 import VisionRail from "@/models/VisionRail"
 import VisionTitle from "@/models/VisionTitle"
 import { createCloudflareDirectUpload } from "@/lib/video/cloudflare-stream"
+import { createMuxDirectUpload, getMuxAsset, getMuxUpload, muxAssetFields } from "@/lib/video/mux"
+import { env } from "@/lib/env"
 import { slugify } from "@/lib/utils"
 import { serializeRail, serializeTitle } from "@/lib/catalog/serializers"
 import type { CatalogRail, CatalogTitle } from "@/lib/catalog/types"
@@ -135,35 +138,59 @@ interface CreateUploadInput {
   signed?: boolean
 }
 
-export async function createCloudflareStreamDirectUpload(
+/**
+ * Starts a direct upload with the configured video host (VIDEO_UPLOAD_PROVIDER,
+ * Mux by default) and records the asset. The browser then sends the file to
+ * `uploadUrl` with `uploadMethod`: Mux takes a raw PUT, Cloudflare a form POST.
+ */
+export async function createVideoDirectUpload(
   input: CreateUploadInput,
-): Promise<CatalogResult<{ uploadUrl: string; assetId: string }>> {
+): Promise<CatalogResult<{ uploadUrl: string; uploadMethod: "PUT" | "POST"; assetId: string }>> {
   try {
     const admin = input.titleId ? await requireTitleEditor(input.titleId) : await requireAdminUser()
     await connectDB()
 
     const title = input.titleId ? await VisionTitle.findById(input.titleId) : null
-    const upload = await createCloudflareDirectUpload({
-      title: title?.title ?? "WorldStreet Vision upload",
-      requireSignedUrls: input.signed !== false,
-    })
-
+    const signed = input.signed !== false
     const externalId = `vision_${Date.now().toString(36)}_${Math.random()
       .toString(36)
       .slice(2, 8)}`
+
+    if (env.video.uploadProvider === "mux") {
+      // The upload URL only answers CORS for this origin, so use the page's own.
+      const origin = (await headers()).get("origin") || env.appUrl
+      const upload = await createMuxDirectUpload({ passthrough: externalId, corsOrigin: origin, signed })
+      const asset = await VisionAsset.create({
+        externalId,
+        titleId: input.titleId,
+        kind: input.kind,
+        status: "uploading",
+        provider: "mux",
+        muxUploadId: upload.id,
+        signed,
+        uploadedBy: admin.userId,
+      })
+      return { success: true, data: { uploadUrl: upload.url, uploadMethod: "PUT", assetId: String(asset._id) } }
+    }
+
+    const upload = await createCloudflareDirectUpload({
+      title: title?.title ?? "WorldStreet Vision upload",
+      requireSignedUrls: signed,
+    })
     const asset = await VisionAsset.create({
       externalId,
       titleId: input.titleId,
       kind: input.kind,
       status: "uploading",
+      provider: "cloudflare",
       cloudflareVideoUid: upload.videoUid,
-      signed: input.signed !== false,
+      signed,
       uploadedBy: admin.userId,
     })
 
     return {
       success: true,
-      data: { uploadUrl: upload.uploadUrl, assetId: String(asset._id) },
+      data: { uploadUrl: upload.uploadUrl, uploadMethod: "POST", assetId: String(asset._id) },
     }
   } catch (error) {
     return errorResult(error)
@@ -191,6 +218,10 @@ export async function getAssetProcessingStatus(
     if (!asset) return { success: false, error: "Asset not found" }
     if (asset.titleId) await requireTitleEditor(asset.titleId)
     else await requireAdminUser()
+    // Webhooks can't reach a laptop, and may lag in production: ask Mux directly.
+    if (asset.provider === "mux" && asset.status !== "ready" && asset.status !== "errored") {
+      await syncMuxAsset(asset).catch((error) => console.error("[vision/mux-sync]", error))
+    }
     return {
       success: true,
       data: {
@@ -203,6 +234,23 @@ export async function getAssetProcessingStatus(
   } catch (error) {
     return errorResult(error)
   }
+}
+
+async function syncMuxAsset(asset: InstanceType<typeof VisionAsset>) {
+  let muxAssetId = asset.muxAssetId
+  if (!muxAssetId && asset.muxUploadId) {
+    const upload = await getMuxUpload(asset.muxUploadId)
+    if (upload.status === "errored" || upload.status === "cancelled" || upload.status === "timed_out") {
+      asset.status = "errored"
+      asset.errorMessage = upload.error?.message || `Upload ${upload.status.replace("_", " ")}.`
+      await asset.save()
+      return
+    }
+    muxAssetId = upload.asset_id ?? null
+  }
+  if (!muxAssetId) return
+  asset.set(muxAssetFields(await getMuxAsset(muxAssetId), asset.signed))
+  await asset.save()
 }
 
 export async function attachAssetToTitle(

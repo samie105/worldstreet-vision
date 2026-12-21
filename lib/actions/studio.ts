@@ -9,6 +9,8 @@ import { serializeTitle } from "@/lib/catalog/serializers"
 import type { CatalogTitle } from "@/lib/catalog/types"
 import { connectDB } from "@/lib/db/mongodb"
 import { isMonetised, requireApprovedProducer } from "@/lib/marketplace/producers"
+import { formatNgnUsd } from "@/lib/marketplace/money"
+import { getMarketplaceSettings } from "@/lib/marketplace/settings"
 import { actionError, fail, ok, type ActionResult } from "@/lib/marketplace/result"
 import { slugify } from "@/lib/utils"
 import VisionAsset from "@/models/VisionAsset"
@@ -120,7 +122,10 @@ export async function updateStudioTitle(
         if (!isMonetised(producer)) {
           return fail("Paid pricing unlocks at 500 followers or 500 views. Until then your films are free.")
         }
-        if (p.priceUsdMinor < 50) return fail("The lowest price is $0.50.")
+        if (p.priceUsdMinor < 50) {
+          const { ngnPerUsd } = await getMarketplaceSettings()
+          return fail(`The lowest price is ${formatNgnUsd(50, ngnPerUsd)}.`)
+        }
       }
       set.pricing = p.mode === "free" ? { ...p, priceUsdMinor: 0 } : p
     }
@@ -178,7 +183,7 @@ export async function archiveStudioTitle(id: string): Promise<ActionResult<Catal
 
 /**
  * DEV ONLY: attach a Creative Commons sample film as the feature so the
- * submit → review → buy flow can be tested without Cloudflare credentials.
+ * submit → review → buy flow can be tested without video-host credentials.
  */
 export async function attachSampleFeature(id: string): Promise<ActionResult<CatalogTitle>> {
   try {

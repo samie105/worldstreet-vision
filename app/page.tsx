@@ -1,4 +1,5 @@
 import { Suspense } from "react"
+import type { Metadata } from "next"
 
 import { getAuthUser } from "@/lib/auth/clerk"
 import {
@@ -9,10 +10,21 @@ import {
 import { Hero } from "@/components/catalog/hero"
 import { TitleRail } from "@/components/catalog/title-rail"
 import { Skeleton } from "@/components/ui/skeleton"
+import { PublicLanding } from "@/components/landing/public-landing"
 
 export const dynamic = "force-dynamic"
 
+// What search engines show for vision.worldstreetgold.com.
+export const metadata: Metadata = {
+  title: { absolute: "WorldStreet Vision: watch films on your WorldStreet account" },
+  description:
+    "Watch free classic films, unlock new releases from independent producers with your WorldStreet wallet, and host watch parties with friends.",
+  alternates: { canonical: "/" },
+}
+
 export default async function HomePage() {
+  // Signed-out visitors (and search engines) get the public landing page.
+  if (!(await getAuthUser().catch(() => null))) return <PublicLanding />
   return (
     <Suspense fallback={<HomeSkeleton />}>
       <Home />

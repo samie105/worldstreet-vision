@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { attachVideoSource } from "@/lib/video/attach-source"
 
 interface CloudflareStreamPlayerProps {
   src: string
@@ -24,32 +25,10 @@ export function CloudflareStreamPlayer({
     if (!video || !src) return
 
     videoRef.current = video
-
-    if (video.canPlayType("application/vnd.apple.mpegurl")) {
-      video.src = src
-      return
-    }
-
-    let destroyed = false
-    let hls: {
-      destroy: () => void
-      loadSource: (source: string) => void
-      attachMedia: (media: HTMLMediaElement) => void
-    } | null = null
-
-    void import("hls.js").then(({ default: Hls }) => {
-      if (destroyed || !Hls.isSupported()) return
-      hls = new Hls({
-        enableWorker: true,
-        lowLatencyMode: false,
-      })
-      hls.loadSource(src)
-      hls.attachMedia(video)
-    })
+    const detach = attachVideoSource(video, src)
 
     return () => {
-      destroyed = true
-      hls?.destroy()
+      detach()
       if (videoRef.current === video) videoRef.current = null
     }
   }, [src, videoRef])

@@ -18,9 +18,11 @@ const HIDE_NAV_PREFIXES = ["/login", "/register", "/invite"]
 interface LayoutShellProps {
   children: React.ReactNode
   recommendations?: CatalogTitle[]
+  /** Worked out on the server. Signed-out visitors on "/" get the public landing page, which brings its own header. */
+  signedIn?: boolean
 }
 
-export function LayoutShell({ children, recommendations = [] }: LayoutShellProps) {
+export function LayoutShell({ children, recommendations = [], signedIn = true }: LayoutShellProps) {
   const pathname = usePathname()
   const matches = (prefix: string) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   const isAdmin = CONSOLE_PREFIXES.some(matches) && !CONSOLE_EXCEPTIONS.some(matches)
@@ -31,7 +33,7 @@ export function LayoutShell({ children, recommendations = [] }: LayoutShellProps
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   )
 
-  if (hideNav) {
+  if (hideNav || (!signedIn && pathname === "/")) {
     return <main className="min-h-dvh bg-background">{children}</main>
   }
 

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation"
 
 import { getAssetById, getTitleById } from "@/lib/catalog/queries"
 import { connectDB } from "@/lib/db/mongodb"
-import { signCloudflarePlayback } from "@/lib/video/cloudflare-stream"
+import { hasPlayableSource, signAssetPlayback } from "@/lib/video/playback"
 import VisionLocationLicense from "@/models/VisionLocationLicense"
 import { ScreeningPlayer } from "@/components/marketplace/screening-player"
 
@@ -48,14 +48,10 @@ export default async function ScreeningPage({ params }: { params: Promise<{ code
   }
 
   const asset = title.mainAssetId ? await getAssetById(title.mainAssetId) : null
-  if (!asset || asset.status !== "ready") notFound()
+  if (!asset || asset.status !== "ready" || !hasPlayableSource(asset)) notFound()
   const remaining = Math.max(60, Math.floor((endsAt.getTime() - now) / 1000))
   const ttl = Math.min(remaining, 60 * 60 * 6)
-  const src = asset.demoPlaybackUrl
-    ? asset.demoPlaybackUrl
-    : signCloudflarePlayback(asset.cloudflareVideoUid!, asset.signed, ttl, {
-        allowCountries: [licence.country],
-      }).hlsUrl
+  const src = signAssetPlayback(asset, ttl, { allowCountries: [licence.country] }).hlsUrl
 
   return (
     <ScreeningPlayer

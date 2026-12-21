@@ -3,6 +3,7 @@
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
+import { attachVideoSource } from "@/lib/video/attach-source"
 
 interface PreviewClipProps {
   src: string | null
@@ -19,52 +20,26 @@ interface PreviewClipProps {
  */
 export function PreviewClip({ src, poster, active, muted = true, className }: PreviewClipProps) {
   const videoRef = React.useRef<HTMLVideoElement | null>(null)
-  const hlsRef = React.useRef<{ destroy: () => void } | null>(null)
   const [ready, setReady] = React.useState(false)
 
   React.useEffect(() => {
     const video = videoRef.current
     if (!video || !src || !active) return
 
-    let cancelled = false
     setReady(false)
-
-    if (video.canPlayType("application/vnd.apple.mpegurl")) {
-      video.src = src
-      const onCanPlay = () => {
-        if (!cancelled) {
-          setReady(true)
-          video.play().catch(() => {})
-        }
-      }
-      video.addEventListener("canplay", onCanPlay, { once: true })
-      return () => {
-        cancelled = true
-        video.removeEventListener("canplay", onCanPlay)
-        video.pause()
-        video.removeAttribute("src")
-        video.load()
-      }
-    }
-
-    void import("hls.js").then(({ default: Hls }) => {
-      if (cancelled || !Hls.isSupported()) return
-      const hls = new Hls({ enableWorker: true, lowLatencyMode: false, capLevelToPlayerSize: true })
-      hlsRef.current = hls
-      hls.loadSource(src)
-      hls.attachMedia(video)
-      hls.on(Hls.Events.MANIFEST_PARSED, () => {
-        if (cancelled) return
+    const detach = attachVideoSource(video, src, {
+      hlsConfig: { capLevelToPlayerSize: true },
+      onReady: () => {
         setReady(true)
         video.play().catch(() => {})
-      })
+      },
     })
 
     return () => {
-      cancelled = true
-      hlsRef.current?.destroy()
-      hlsRef.current = null
+      detach()
       video.pause()
+      video.removeAttribute("src")
+      video.load()
     }
   }, [src, active])
 

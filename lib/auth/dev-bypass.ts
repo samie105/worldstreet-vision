@@ -22,6 +22,12 @@ export function isDevAuthBypassEnabled(): boolean {
 /** Cookie that lets a local tester act as a second, non-admin user. */
 export const DEV_AS_COOKIE = "vision_dev_as"
 
+/**
+ * `?u=signed-out` on /api/dev/as: server pages treat you as a visitor with no
+ * session (getAuthUser returns null), so the public landing page can be tested.
+ */
+export const DEV_SIGNED_OUT_ALIAS = "signed-out"
+
 export type DevAuthUser = Omit<typeof DEV_AUTH_USER, "role"> & { role: "user" | "admin" }
 
 /**

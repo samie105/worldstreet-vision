@@ -24,9 +24,9 @@ export default async function AdminUploadsPage() {
         <h2 className="text-sm font-semibold text-foreground">Where you actually upload video</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           Videos are not uploaded from this screen. Each title owns its trailer and feature: open{" "}
-          <strong className="text-foreground">Catalog → a title → Media</strong>. Files go to Cloudflare Stream via a
-          direct-upload URL minted by the server, with a progress bar, then webhook updates move assets from uploading →
-          ready.
+          <strong className="text-foreground">Catalog → a title → Media</strong>. Files go straight to the video host
+          (Mux for now, Cloudflare Stream later, set by VIDEO_UPLOAD_PROVIDER) through a direct-upload link from the
+          server, with a progress bar. Webhooks then move each asset from uploading → ready.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Link
@@ -47,8 +47,8 @@ export default async function AdminUploadsPage() {
       <div>
         <h2 className="text-base font-semibold">Pipeline overview</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Read-only snapshot of Stream assets linked to Vision. Processing status comes from Stream / webhooks; use this to
-          debug stuck ingest.
+          Read-only snapshot of the video assets linked to Vision. Processing status comes from the host&apos;s webhooks;
+          use this to debug stuck uploads.
         </p>
       </div>
       <div className="overflow-hidden rounded-xl border border-border/60 bg-card">
@@ -74,7 +74,10 @@ export default async function AdminUploadsPage() {
                 <tr key={asset._id} className="hover:bg-muted/30">
                   <td className="px-4 py-3">
                     <p className="text-sm font-medium">{asset.kind}</p>
-                    <p className="text-xs text-muted-foreground">{asset.externalId}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {asset.demoPlaybackUrl ? "sample" : asset.provider} · {asset.externalId}
+                    </p>
+                    {asset.errorMessage ? <p className="text-xs text-destructive">{asset.errorMessage}</p> : null}
                   </td>
                   <td className="px-4 py-3">
                     <Badge variant={asset.status === "ready" ? "new" : asset.status === "errored" ? "destructive" : "muted"}>

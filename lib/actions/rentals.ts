@@ -11,6 +11,8 @@ import { recordCharge } from "@/lib/marketplace/ledger"
 import { commissionFor } from "@/lib/marketplace/producers"
 import { quoteRental, type RentalMode } from "@/lib/marketplace/rental-quote"
 import { actionError, fail, ok, type ActionResult } from "@/lib/marketplace/result"
+import { formatNgnUsd } from "@/lib/marketplace/money"
+import { getMarketplaceSettings } from "@/lib/marketplace/settings"
 import { chargeWalletUsd, walletErrorMessage } from "@/lib/payments/wallet"
 import VisionLocationLicense from "@/models/VisionLocationLicense"
 import VisionProducer from "@/models/VisionProducer"
@@ -37,9 +39,6 @@ const schema = z
     if (v.mode === "screening" && !v.venueName) {
       ctx.addIssue({ code: "custom", path: ["venueName"], message: "Add the venue name" })
     }
-    if (v.mode === "regional" && v.viewerPriceUsdMinor > 0 && v.viewerPriceUsdMinor < 50) {
-      ctx.addIssue({ code: "custom", path: ["viewerPriceUsdMinor"], message: "Viewer price is at least $0.50 (or free)" })
-    }
   })
 
 export interface RentalReceipt {
@@ -62,6 +61,10 @@ export async function createRental(
   try {
     const user = await requireAuthUser()
     const r = schema.parse(input)
+    if (r.mode === "regional" && r.viewerPriceUsdMinor > 0 && r.viewerPriceUsdMinor < 50) {
+      const { ngnPerUsd } = await getMarketplaceSettings()
+      return fail(`Viewers must pay at least ${formatNgnUsd(50, ngnPerUsd)}, or 0 to watch free.`)
+    }
     const title = await getTitleById(r.titleId)
     if (!title || title.status !== "published" || !title.producerId) {
       return fail("This film can't be rented.")

@@ -10,7 +10,7 @@ import {
 } from "@/lib/profiles/active-profile"
 import type { CatalogTitle } from "@/lib/catalog/types"
 import { getMockNextEpisode, getMockTitleById } from "@/lib/catalog/mock-data"
-import { signCloudflarePlayback } from "@/lib/video/cloudflare-stream"
+import { hasPlayableSource, signAssetPlayback } from "@/lib/video/playback"
 import { connectDB } from "@/lib/db/mongodb"
 import VisionWatchProgress from "@/models/VisionWatchProgress"
 import { WatchExperience } from "@/components/player/watch-experience"
@@ -30,7 +30,7 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
   if (!viewer) notFound()
 
   const asset = await getAssetById(assetId)
-  if (!asset || asset.status !== "ready" || (!asset.cloudflareVideoUid && !asset.demoPlaybackUrl)) {
+  if (!asset || asset.status !== "ready" || !hasPlayableSource(asset)) {
     notFound()
   }
 
@@ -52,19 +52,9 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
   // Use a 6-hour TTL so the signed manifest URL stays valid for the full
   // length of any movie/episode and any watch-party session (max 6h).
   const PLAYBACK_TOKEN_TTL_SECONDS = 60 * 60 * 6
-  const bundle = asset.demoPlaybackUrl
-    ? {
-        videoUid: asset.cloudflareVideoUid ?? asset._id,
-        token: asset.cloudflareVideoUid ?? asset._id,
-        signed: false,
-        expiresAt: 0,
-        hlsUrl: asset.demoPlaybackUrl,
-        posterUrl: asset.demoPosterUrl ?? "",
-        iframeUrl: "",
-      }
-    : signCloudflarePlayback(asset.cloudflareVideoUid!, asset.signed, PLAYBACK_TOKEN_TTL_SECONDS, {
-        allowCountries: access?.allowed ? access.allowCountries : undefined,
-      })
+  const bundle = signAssetPlayback(asset, PLAYBACK_TOKEN_TTL_SECONDS, {
+    allowCountries: access?.allowed ? access.allowCountries : undefined,
+  })
   let resumeAt = 0
   let partyInitialIsPlaying: boolean | null = null
   let partyPlaybackResolved = false

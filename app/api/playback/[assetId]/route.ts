@@ -4,7 +4,7 @@ import { getAuthUser } from "@/lib/auth/clerk"
 import { getAssetById, getTitleById } from "@/lib/catalog/queries"
 import { isKidSafeTitle } from "@/lib/catalog/maturity"
 import { getActiveViewerProfile } from "@/lib/profiles/active-profile"
-import { signCloudflarePlayback } from "@/lib/video/cloudflare-stream"
+import { hasPlayableSource, signAssetPlayback } from "@/lib/video/playback"
 import { canWatch } from "@/lib/marketplace/access"
 
 interface Params {
@@ -41,7 +41,7 @@ export async function GET(_req: Request, { params }: Params) {
       : NextResponse.json({ error: access.message }, { status: 403 })
   }
 
-  if (asset.status !== "ready" || (!asset.cloudflareVideoUid && !asset.demoPlaybackUrl)) {
+  if (asset.status !== "ready" || !hasPlayableSource(asset)) {
     return NextResponse.json({ error: "Asset not ready" }, { status: 409 })
   }
 
@@ -53,26 +53,9 @@ export async function GET(_req: Request, { params }: Params) {
     aspectRatio: asset.aspectRatio,
     captions: asset.captions,
   }
-  // Sample / public-domain files (dev sample feature, archive.org titles) need no signing.
-  // Same shape the watch page builds for these.
-  if (asset.demoPlaybackUrl) {
-    return NextResponse.json({
-      ...meta,
-      videoUid: asset.cloudflareVideoUid ?? asset._id,
-      token: asset.cloudflareVideoUid ?? asset._id,
-      signed: false,
-      expiresAt: 0,
-      hlsUrl: asset.demoPlaybackUrl,
-      posterUrl: asset.demoPosterUrl ?? "",
-      iframeUrl: "",
-    })
-  }
-
   try {
     // Match the watch-page TTL so the refreshed token outlives a full playback session.
-    const bundle = signCloudflarePlayback(asset.cloudflareVideoUid!, asset.signed, 60 * 60 * 6, {
-      allowCountries: access.allowCountries,
-    })
+    const bundle = signAssetPlayback(asset, 60 * 60 * 6, { allowCountries: access.allowCountries })
     return NextResponse.json({ ...meta, ...bundle })
   } catch (error) {
     console.error("[vision/playback]", error)

@@ -7,7 +7,7 @@ import { SquareLock02Icon } from "@hugeicons/core-free-icons"
 
 import { newAttemptId } from "@/components/marketplace/form"
 import { purchaseAccess } from "@/lib/actions/purchase"
-import { Money, useFx } from "@/components/marketplace/money"
+import { Money } from "@/components/marketplace/money"
 
 export interface TitleAccessUi {
   locked: boolean
@@ -40,7 +40,6 @@ export function UnlockButton({
   testId?: string
 }) {
   const router = useRouter()
-  const fx = useFx()
   const [confirming, setConfirming] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const [pending, startTransition] = React.useTransition()
@@ -109,7 +108,12 @@ export function UnlockButton({
         <p className="text-xs text-white/70">
           {offer.accessHours}h to watch
           {offer.kind === "region" && offer.sellerName ? ` · sold in your area by ${offer.sellerName}` : ""}
-          {access.walletBalanceMinor != null ? ` · wallet ${fx.text(access.walletBalanceMinor)}` : ""}
+          {access.walletBalanceMinor != null ? (
+            <>
+              {" "}
+              · wallet <Money usdMinor={access.walletBalanceMinor} />
+            </>
+          ) : null}
           {short ? " — top up your WorldStreet wallet first" : ""}
         </p>
       ) : null}

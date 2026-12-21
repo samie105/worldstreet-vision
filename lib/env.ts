@@ -43,6 +43,26 @@ export const env = {
     streamDeliveryHost: optional("CLOUDFLARE_STREAM_DELIVERY_HOST") ?? "videodelivery.net",
   },
   /**
+   * Mux Video. New uploads go to Mux while VIDEO_UPLOAD_PROVIDER is "mux"
+   * (the default); assets already on Cloudflare keep playing from there.
+   */
+  mux: {
+    get tokenId() {
+      return required("MUX_TOKEN_ID")
+    },
+    get tokenSecret() {
+      return required("MUX_TOKEN_SECRET")
+    },
+    webhookSecret: optional("MUX_WEBHOOK_SECRET"),
+    signingKeyId: optional("MUX_SIGNING_KEY_ID"),
+    signingPrivateKey: optional("MUX_SIGNING_PRIVATE_KEY"),
+    configured: Boolean(optional("MUX_TOKEN_ID") && optional("MUX_TOKEN_SECRET")),
+  },
+  video: {
+    /** Where new uploads go: "mux" (default) or "cloudflare". */
+    uploadProvider: (optional("VIDEO_UPLOAD_PROVIDER") ?? "mux") === "cloudflare" ? ("cloudflare" as const) : ("mux" as const),
+  },
+  /**
    * Central WorldStreet wallet (server-to-server). Optional so the app boots
    * without it; lib/payments/wallet.ts falls back to a dev wallet outside
    * production and refuses to charge in production when unset.

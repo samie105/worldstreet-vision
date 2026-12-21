@@ -19,7 +19,9 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 function ClerkAuthGate({ children }: { children: React.ReactNode }) {
   const { isLoaded, isSignedIn } = useAuth()
   const pathname = usePathname()
-  const isPublic = PUBLIC_ROUTES.some((r) => pathname.startsWith(r))
+  // "/" is exact: the server renders the public landing page there for
+  // signed-out visitors, so it must not bounce them to sign-in.
+  const isPublic = pathname === "/" || PUBLIC_ROUTES.some((r) => pathname.startsWith(r))
 
   if (isPublic) {
     return <>{children}</>

@@ -29,6 +29,7 @@
     "ably": "^2.21.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "country-flag-icons": "^1.6.20",
     "gsap": "^3.15.0",
     "hls.js": "^1.6.16",
     "mongoose": "^9.3.0",

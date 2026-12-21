@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { formatDuration } from "@/lib/utils"
 import {
   attachAssetToTitle,
-  createCloudflareStreamDirectUpload,
+  createVideoDirectUpload,
   getAssetProcessingStatus,
 } from "@/lib/actions/catalog"
 import type { CatalogAsset, CatalogTitle } from "@/lib/catalog/types"
@@ -16,6 +16,8 @@ import type { CatalogAsset, CatalogTitle } from "@/lib/catalog/types"
 interface TitleAssetsManagerProps {
   title: CatalogTitle
   assets: CatalogAsset[]
+  /** The full asset list is for admins; Studio shows just the two slots. */
+  showAssetList?: boolean
 }
 
 type SlotKind = "trailer" | "feature"
@@ -32,7 +34,7 @@ interface SlotState {
 
 const IDLE_SLOT: SlotState = { phase: "idle", progress: null }
 
-export function TitleAssetsManager({ title, assets }: TitleAssetsManagerProps) {
+export function TitleAssetsManager({ title, assets, showAssetList = true }: TitleAssetsManagerProps) {
   const router = useRouter()
   const [error, setError] = React.useState<string | null>(null)
   const [slots, setSlots] = React.useState<Record<SlotKind, SlotState>>({
@@ -80,7 +82,7 @@ export function TitleAssetsManager({ title, assets }: TitleAssetsManagerProps) {
             phase: "errored",
             progress: null,
             remoteStatus: status,
-            message: result.data.errorMessage || "Cloudflare reported a transcoding error.",
+            message: result.data.errorMessage || "The video host couldn't process this file.",
           })
           return
         }
@@ -88,7 +90,7 @@ export function TitleAssetsManager({ title, assets }: TitleAssetsManagerProps) {
       setSlot(kind, {
         phase: "errored",
         progress: null,
-        message: "Still processing after 15 minutes — check Cloudflare Stream.",
+        message: "Still processing after 15 minutes. Check the video host's dashboard.",
       })
     },
     [router, setSlot],
@@ -99,11 +101,11 @@ export function TitleAssetsManager({ title, assets }: TitleAssetsManagerProps) {
       setError(null)
       setSlot(kind, { phase: "uploading", progress: 0, message: undefined })
       try {
-        const created = await createCloudflareStreamDirectUpload({ titleId: title._id, kind })
+        const created = await createVideoDirectUpload({ titleId: title._id, kind })
         if (!created.success || !created.data) {
           throw new Error(created.error ?? "Failed to start upload")
         }
-        await uploadFileWithProgress(created.data.uploadUrl, file, (value) => {
+        await uploadFileWithProgress(created.data.uploadUrl, created.data.uploadMethod, file, (value) => {
           setSlot(kind, { progress: value })
         })
         // File is uploaded; immediately attach so the title knows about the asset.
@@ -128,7 +130,7 @@ export function TitleAssetsManager({ title, assets }: TitleAssetsManagerProps) {
       <div className="mb-4 flex flex-col gap-1">
         <h3 className="text-base font-semibold">Media</h3>
         <p className="text-xs text-muted-foreground">
-          Upload a trailer and the main feature. Both use Cloudflare Stream signed playback by default.
+          Upload a trailer and the main feature. Both play through signed, expiring links.
         </p>
       </div>
 
@@ -153,7 +155,7 @@ export function TitleAssetsManager({ title, assets }: TitleAssetsManagerProps) {
         </p>
       ) : null}
 
-      {assets.length > 0 ? (
+      {showAssetList && assets.length > 0 ? (
         <div className="mt-5">
           <h4 className="mb-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
             All assets
@@ -164,7 +166,7 @@ export function TitleAssetsManager({ title, assets }: TitleAssetsManagerProps) {
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{asset.kind}</p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {asset.cloudflareVideoUid ?? "pending"} · {formatDuration(asset.durationSeconds)}
+                    {videoLabel(asset)} · {formatDuration(asset.durationSeconds)}
                   </p>
                 </div>
                 <Badge variant={asset.status === "ready" ? "new" : "muted"}>{asset.status}</Badge>
@@ -216,9 +218,7 @@ function UploadSlot({
         {phaseBadge ? <Badge variant={phaseBadge.tone}>{phaseBadge.label}</Badge> : null}
       </div>
       <p className="mt-1 text-xs text-muted-foreground">
-        {asset?.cloudflareVideoUid
-          ? `Cloudflare UID ${asset.cloudflareVideoUid.slice(0, 8)}…`
-          : "No asset attached yet."}
+        {asset ? videoLabel(asset) : "No video uploaded yet."}
       </p>
 
       {slot.progress !== null ? (
@@ -233,7 +233,7 @@ function UploadSlot({
       {slot.phase === "processing" ? (
         <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
           <span className="inline-block size-1.5 animate-pulse rounded-full bg-primary" />
-          Cloudflare is transcoding — usually a minute or two. You can leave this page.
+          Processing the video — usually a minute or two. You can leave this page.
         </div>
       ) : null}
 
@@ -269,14 +269,16 @@ function UploadSlot({
   )
 }
 
+/** Mux takes the raw file in a PUT; Cloudflare's basic direct upload wants a form POST. */
 function uploadFileWithProgress(
   url: string,
+  method: "PUT" | "POST",
   file: File,
   onProgress: (value: number) => void,
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
-    xhr.open("POST", url)
+    xhr.open(method, url)
     xhr.upload.onprogress = (event) => {
       if (!event.lengthComputable) return
       onProgress((event.loaded / event.total) * 100)
@@ -286,8 +288,20 @@ function uploadFileWithProgress(
       if (xhr.status >= 200 && xhr.status < 300) resolve()
       else reject(new Error(`Upload failed (${xhr.status})`))
     }
+    if (method === "PUT") {
+      xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream")
+      xhr.send(file)
+      return
+    }
     const form = new FormData()
     form.append("file", file)
     xhr.send(form)
   })
+}
+
+/** Where an asset's video lives, for the media list. */
+function videoLabel(asset: CatalogAsset): string {
+  if (asset.demoPlaybackUrl) return "Sample video"
+  if (asset.provider === "mux") return asset.muxPlaybackId ? `Mux · ${asset.muxPlaybackId.slice(0, 8)}…` : "Mux · processing"
+  return asset.cloudflareVideoUid ? `Cloudflare · ${asset.cloudflareVideoUid.slice(0, 8)}…` : "Cloudflare · processing"
 }

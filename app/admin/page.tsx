@@ -86,7 +86,7 @@ export default async function AdminOverviewPage() {
     },
     {
       title: "Uploads",
-      description: "Cloudflare ingest status and durations",
+      description: "Video processing status and durations",
       href: "/admin/uploads",
       icon: CloudUploadIcon,
       primary: false,

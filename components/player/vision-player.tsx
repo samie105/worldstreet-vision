@@ -24,6 +24,7 @@ import {
 import { cn, formatDuration, clamp } from "@/lib/utils"
 import type { CatalogTitle } from "@/lib/catalog/types"
 import { withPartyQueryOnWatchHref } from "@/lib/watch-party/watch-url"
+import { attachVideoSource } from "@/lib/video/attach-source"
 import {
   addFullscreenChangeListener,
   enterVideoNativeFullscreen,
@@ -102,7 +103,6 @@ export function VisionPlayer({
   const followHost = transportMode === "follow-host"
   const internalRef = React.useRef<HTMLVideoElement | null>(null)
   const containerRef = React.useRef<HTMLDivElement | null>(null)
-  const hlsInstance = React.useRef<{ destroy: () => void } | null>(null)
   const hideTimerRef = React.useRef<number | null>(null)
   /** True while the iPhone-only native <video> fullscreen player is open. */
   const nativeVideoFullscreenRef = React.useRef(false)
@@ -179,41 +179,17 @@ export function VisionPlayer({
     const video = internalRef.current
     if (!video || !src) return
     videoRef.current = video
-    // Safari (native HLS): the `autoPlay` attribute fires after `video.src` is
-    // set so playback starts on its own. We still call play() defensively in
-    // case autoPlay was blocked by browser policy (it will simply reject).
-    if (video.canPlayType("application/vnd.apple.mpegurl")) {
-      video.src = src
-      if (autoPlay) {
-        const onLoaded = () => {
-          void video.play().catch(() => {})
-          video.removeEventListener("loadedmetadata", onLoaded)
-        }
-        video.addEventListener("loadedmetadata", onLoaded)
-      }
-      return
-    }
-
-    let destroyed = false
-    void import("hls.js").then(({ default: Hls }) => {
-      if (destroyed || !Hls.isSupported()) return
-      const hls = new Hls({ enableWorker: true, lowLatencyMode: false })
-      hlsInstance.current = hls
-      hls.loadSource(src)
-      hls.attachMedia(video)
-      // The browser's native `autoPlay` attribute fires before HLS has attached
-      // a stream (the dynamic import is async). Trigger play() explicitly once
-      // the manifest is parsed so navigating from the title page starts playback
-      // immediately instead of waiting for a manual click.
-      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+    // The `autoPlay` attribute fires before hls.js has attached a stream (it is
+    // imported lazily), so start playback explicitly once the source is ready.
+    // play() may still be refused by autoplay policy; that rejection is ignored.
+    const detach = attachVideoSource(video, src, {
+      onReady: () => {
         if (autoPlay) void video.play().catch(() => {})
-      })
+      },
     })
 
     return () => {
-      destroyed = true
-      hlsInstance.current?.destroy()
-      hlsInstance.current = null
+      detach()
       if (videoRef.current === video) videoRef.current = null
     }
   }, [src, videoRef, autoPlay])

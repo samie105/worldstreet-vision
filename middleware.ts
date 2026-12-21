@@ -4,6 +4,11 @@ import { NextResponse, type NextRequest } from "next/server"
 import { isDevAuthBypassEnabled } from "@/lib/auth/dev-bypass"
 
 const isPublicRoute = createRouteMatcher([
+  // The homepage shows a public landing page to signed-out visitors (and
+  // search engines); members get the normal home feed.
+  "/",
+  "/robots.txt",
+  "/sitemap.xml",
   "/login(.*)",
   "/register(.*)",
   "/invite/(.*)",
@@ -24,6 +29,7 @@ const isProtectedApi = createRouteMatcher([
 const isWebhookRoute = createRouteMatcher([
   "/api/webhooks(.*)",
   "/api/cloudflare/stream/webhook(.*)",
+  "/api/mux/webhook(.*)",
 ])
 
 /**

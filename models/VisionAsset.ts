@@ -2,6 +2,7 @@ import mongoose, { Schema, type Document, type Model } from "mongoose"
 
 export type VisionAssetKind = "trailer" | "feature" | "preview" | "extra"
 export type VisionAssetStatus = "uploading" | "preparing" | "ready" | "errored"
+export type VisionVideoProvider = "cloudflare" | "mux"
 
 export interface IVisionAssetCaption {
   language: string
@@ -16,8 +17,14 @@ export interface IVisionAsset extends Document {
   kind: VisionAssetKind
   status: VisionAssetStatus
   errorMessage: string
+  /** Which video host holds this asset. Older docs have none: they are Cloudflare. */
+  provider?: VisionVideoProvider
   /** Cloudflare Stream video UID. Direct uploads return this before the file is uploaded. */
   cloudflareVideoUid: string | null
+  /** Mux direct-upload id (known at once), then the asset and its signed playback id. */
+  muxUploadId?: string | null
+  muxAssetId?: string | null
+  muxPlaybackId?: string | null
   /** Whether this asset uses signed/private playback. */
   signed: boolean
   durationSeconds: number
@@ -48,7 +55,11 @@ const VisionAssetSchema = new Schema<IVisionAsset>(
       index: true,
     },
     errorMessage: { type: String, default: "" },
+    provider: { type: String, enum: ["cloudflare", "mux"] },
     cloudflareVideoUid: { type: String, default: null, index: true, sparse: true },
+    muxUploadId: { type: String, default: null, index: true, sparse: true },
+    muxAssetId: { type: String, default: null, index: true, sparse: true },
+    muxPlaybackId: { type: String, default: null },
     signed: { type: Boolean, default: true },
     durationSeconds: { type: Number, default: 0 },
     aspectRatio: { type: String, default: "16:9" },

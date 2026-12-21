@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/dialog"
 import { saveWatchProgress } from "@/lib/actions/progress"
 import type { CatalogAsset, CatalogTitle } from "@/lib/catalog/types"
-import type { CloudflarePlaybackResult } from "@/lib/video/cloudflare-stream"
+import type { PlaybackBundle } from "@/lib/video/playback"
 import type { WatchPartySnapshot } from "@/lib/watch-party/snapshot"
 import { VisionPlayer } from "@/components/player/vision-player"
 import { WatchPartyPanel } from "@/components/watch-party/watch-party-panel"
@@ -33,7 +33,7 @@ interface NextUpInfo {
 interface WatchExperienceProps {
   asset: CatalogAsset
   title: CatalogTitle | null
-  playback: CloudflarePlaybackResult
+  playback: PlaybackBundle
   resumeAt: number
   partyMode: string | null
   /**

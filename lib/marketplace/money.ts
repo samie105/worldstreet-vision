@@ -24,6 +24,22 @@ export function formatNgnUsd(usdMinor: number, ngnPerUsd: number): string {
   return `${formatNgn(usdMinor, ngnPerUsd)} (${formatUsd(usdMinor)})`
 }
 
+/**
+ * Naira typed in a form ("3,000" or "₦3000") → the USD cents we charge and
+ * store, at `ngnPerUsd`. Rejects junk with NaN. Rounds to the nearest cent, so
+ * the naira shown back can differ from what was typed by under one cent's worth.
+ */
+export function ngnToUsdMinor(input: string | number, ngnPerUsd: number): number {
+  const n = typeof input === "number" ? input : Number(String(input).replace(/[₦,\s]/g, ""))
+  if (!Number.isFinite(n) || n < 0 || !(ngnPerUsd > 0)) return Number.NaN
+  return Math.round((n / ngnPerUsd) * 100)
+}
+
+/** USD cents → whole naira as a plain string for an input; "" for nothing. */
+export function usdMinorToNgnInput(minor: number | undefined | null, ngnPerUsd: number): string {
+  return minor ? String(Math.round((minor / 100) * ngnPerUsd)) : ""
+}
+
 /** Dollars typed in a form ("2.5") → cents (250). Rejects junk with NaN. */
 export function usdToMinor(input: string | number): number {
   const n = typeof input === "number" ? input : Number(String(input).replace(/[$,\s]/g, ""))

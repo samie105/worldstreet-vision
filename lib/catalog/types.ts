@@ -92,7 +92,10 @@ export interface CatalogAsset {
   kind: "trailer" | "feature" | "preview" | "extra"
   status: "uploading" | "preparing" | "ready" | "errored"
   errorMessage: string
+  /** Optional on mock/seed data; serializeAsset always sets them. */
+  provider?: "cloudflare" | "mux"
   cloudflareVideoUid: string | null
+  muxPlaybackId?: string | null
   demoPlaybackUrl?: string
   demoPosterUrl?: string
   signed: boolean

@@ -65,7 +65,7 @@ export function StudioTitleSubmitBar({
       ) : null}
       {devSampleAvailable && !hasFeature ? (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-border px-3 py-2 text-xs text-muted-foreground">
-          <span className="flex-1">Dev only: no Cloudflare keys here, so attach a Creative Commons sample as this film&apos;s video.</span>
+          <span className="flex-1">Dev only: skip the upload and attach a Creative Commons sample as this film&apos;s video.</span>
           <Button variant="outline" size="xs" disabled={pending} onClick={() => run(() => attachSampleFeature(title._id))}>
             Use sample video
           </Button>
