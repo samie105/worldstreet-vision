@@ -75,7 +75,12 @@ const settingsSchema = z.object({
   defaultAccessHours: z.number().int().min(1).max(24 * 30),
   payoutHoldDays: z.number().int().min(0).max(90),
   viewThresholdSeconds: z.number().int().min(1).max(60 * 60),
-  ngnPerUsd: z.number().min(1).max(1_000_000),
+  ngnPerUsd: z.number().min(0).max(1_000_000),
+  ghsPerUsd: z.number().min(0).max(1_000_000),
+  kesPerUsd: z.number().min(0).max(1_000_000),
+  zarPerUsd: z.number().min(0).max(1_000_000),
+  gbpPerUsd: z.number().min(0).max(1_000_000),
+  eurPerUsd: z.number().min(0).max(1_000_000),
 })
 
 export async function updateMarketplaceSettings(
@@ -90,7 +95,7 @@ export async function updateMarketplaceSettings(
       { $set: { ...s, updatedBy: admin.userId }, $setOnInsert: { key: "global" } },
       { upsert: true },
     )
-    // The naira rate shows on every page, so refresh them all.
+    // Local-currency rates show on every page, so refresh them all.
     revalidatePath("/", "layout")
     return ok(true)
   } catch (error) {

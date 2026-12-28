@@ -11,8 +11,7 @@ import { recordCharge } from "@/lib/marketplace/ledger"
 import { commissionFor } from "@/lib/marketplace/producers"
 import { quoteRental, type RentalMode } from "@/lib/marketplace/rental-quote"
 import { actionError, fail, ok, type ActionResult } from "@/lib/marketplace/result"
-import { formatNgnUsd } from "@/lib/marketplace/money"
-import { getMarketplaceSettings } from "@/lib/marketplace/settings"
+import { formatUsd } from "@/lib/marketplace/money"
 import { chargeWalletUsd, walletErrorMessage } from "@/lib/payments/wallet"
 import VisionLocationLicense from "@/models/VisionLocationLicense"
 import VisionProducer from "@/models/VisionProducer"
@@ -62,8 +61,7 @@ export async function createRental(
     const user = await requireAuthUser()
     const r = schema.parse(input)
     if (r.mode === "regional" && r.viewerPriceUsdMinor > 0 && r.viewerPriceUsdMinor < 50) {
-      const { ngnPerUsd } = await getMarketplaceSettings()
-      return fail(`Viewers must pay at least ${formatNgnUsd(50, ngnPerUsd)}, or 0 to watch free.`)
+      return fail(`Viewers must pay at least ${formatUsd(50)}, or 0 to watch free.`)
     }
     const title = await getTitleById(r.titleId)
     if (!title || title.status !== "published" || !title.producerId) {

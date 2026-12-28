@@ -77,6 +77,8 @@ export const env = {
      */
     creditPath: optional("WALLET_CREDIT_PATH") ?? "/v1/wallet/{userId}/credits",
   },
+  /** Public naira rate (GET /v1/fx), shared with WorldStreet Prediction. */
+  predictionApiUrl: (optional("PREDICTION_API_URL") ?? "https://prediction-api.worldstreetgold.com").replace(/\/+$/, ""),
   ably: {
     get apiKey() {
       return required("ABLY_API_KEY")

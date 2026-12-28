@@ -2,54 +2,61 @@
 
 import * as React from "react"
 
-import { formatNgn, formatNgnUsd, formatUsd, ngnToUsdMinor } from "@/lib/marketplace/money"
+import { formatLocal, formatPriceText, formatUsd, usdToMinor, type LocalCurrency } from "@/lib/marketplace/money"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 
-const FxContext = React.createContext<number>(1500)
+const FxContext = React.createContext<LocalCurrency | null>(null)
 
-/** Carries the admin-set naira rate (Admin → Settings) to every price on the page. */
-export function FxProvider({ ngnPerUsd, children }: { ngnPerUsd: number; children: React.ReactNode }) {
-  return <FxContext.Provider value={ngnPerUsd}>{children}</FxContext.Provider>
+/**
+ * Carries the viewer's local currency (picked on the server from their
+ * country and the rates in Admin → Settings) to every price on the page.
+ * null = dollars only.
+ */
+export function FxProvider({ local, children }: { local: LocalCurrency | null; children: React.ReactNode }) {
+  return <FxContext.Provider value={local}>{children}</FxContext.Provider>
 }
 
-/** Plain-text helpers for labels, hints and aria-labels: "₦3,000 ($2)". */
+/** Plain-text helpers for labels, hints and aria-labels: "$2 (₦3,000)". */
 export function useFx() {
-  const rate = React.useContext(FxContext)
+  const local = React.useContext(FxContext)
   return React.useMemo(
     () => ({
-      rate,
-      ngn: (usdMinor: number) => formatNgn(usdMinor, rate),
-      text: (usdMinor: number) => formatNgnUsd(usdMinor, rate),
+      local,
+      text: (usdMinor: number) => formatPriceText(usdMinor, local),
     }),
-    [rate],
+    [local],
   )
 }
 
 /**
- * A price in naira, with the dollar amount smaller beside it: ₦3,000 $2.
- * Payments are in dollars; the naira figure is a conversion at the admin rate.
+ * A price in dollars, with the viewer's local currency smaller beside it:
+ * $2 ₦3,000. Payments are in dollars; the local figure is a conversion at the
+ * admin rate.
  */
 export function Money({ usdMinor, className }: { usdMinor: number; className?: string }) {
-  const rate = React.useContext(FxContext)
+  const local = React.useContext(FxContext)
   return (
     <span className={cn("inline-flex items-baseline gap-1 tabular-nums", className)}>
-      <span>{formatNgn(usdMinor, rate)}</span>
-      {/* Read aloud as "₦3,000 ($2)"; the brackets are for screen readers only. */}
-      <span className="text-[0.72em] font-normal opacity-65">
-        <span className="sr-only"> (</span>
-        {formatUsd(usdMinor)}
-        <span className="sr-only">)</span>
-      </span>
+      <span>{formatUsd(usdMinor)}</span>
+      {local ? (
+        // Read aloud as "$2 (₦3,000)"; the brackets are for screen readers only.
+        <span className="text-[0.72em] font-normal opacity-65">
+          <span className="sr-only"> (</span>
+          {formatLocal(usdMinor, local)}
+          <span className="sr-only">)</span>
+        </span>
+      ) : null}
     </span>
   )
 }
 
 /**
- * A price field in naira: "₦" before the number and the dollar amount it will
- * charge, small, at the end. The value stays the naira string the user typed.
+ * A price field in dollars: "$" before the number and, small at the end, what
+ * it comes to in the viewer's local currency. The value stays the dollar
+ * string the user typed ("2.50").
  */
-export function NairaInput({
+export function UsdInput({
   id,
   value,
   onChange,
@@ -62,24 +69,24 @@ export function NairaInput({
   placeholder?: string
   className?: string
 }) {
-  const rate = React.useContext(FxContext)
-  const minor = value.trim() ? ngnToUsdMinor(value, rate) : Number.NaN
+  const local = React.useContext(FxContext)
+  const minor = value.trim() ? usdToMinor(value) : Number.NaN
   return (
     <div className={cn("relative", className)}>
       <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground">
-        ₦
+        $
       </span>
       <Input
         id={id}
-        inputMode="numeric"
+        inputMode="decimal"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="pl-7 pr-16 tabular-nums"
+        className={cn("pl-7 tabular-nums", local ? "pr-24" : "")}
       />
-      {Number.isFinite(minor) ? (
+      {local && Number.isFinite(minor) ? (
         <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[11px] tabular-nums text-muted-foreground">
-          ≈ {formatUsd(minor)}
+          ≈ {formatLocal(minor, local)}
         </span>
       ) : null}
     </div>

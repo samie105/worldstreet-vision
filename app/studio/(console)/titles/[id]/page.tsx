@@ -11,7 +11,7 @@ import { StudioPricingForm } from "@/components/studio/pricing-form"
 import { StudioTitleDetailsForm } from "@/components/studio/title-details-form"
 import { StudioTitleSubmitBar } from "@/components/studio/title-submit-bar"
 import { TitleEditorTabs } from "@/components/studio/title-editor-tabs"
-import { formatNgn } from "@/lib/marketplace/money"
+import { formatUsd } from "@/lib/marketplace/money"
 
 export const dynamic = "force-dynamic"
 
@@ -44,7 +44,7 @@ export default async function StudioTitlePage({ params }: { params: Promise<{ id
           : "Film ready"
   const paid = title.pricing?.mode === "paid" && isMonetised(producer)
   const pricingStatus = [
-    paid ? formatNgn(title.pricing?.priceUsdMinor ?? 0, settings.ngnPerUsd) : "Free",
+    paid ? formatUsd(title.pricing?.priceUsdMinor ?? 0) : "Free",
     title.rentals?.enabled ? "rentals on" : null,
   ]
     .filter(Boolean)

@@ -11,33 +11,69 @@ export function formatUsd(minor: number): string {
 }
 
 /**
- * A dollar amount in naira at `ngnPerUsd`, for display only (charges are in
- * dollars). Whole naira: ₦3,000.
+ * Local currencies a price can also be shown in, beside the dollar price.
+ * Charges are always in dollars; these are conversions at the rates an admin
+ * sets in Admin → Settings (a rate of 0 hides that currency).
  */
-export function formatNgn(usdMinor: number, ngnPerUsd: number): string {
-  const naira = Math.round(((usdMinor ?? 0) / 100) * ngnPerUsd)
-  return `₦${new Intl.NumberFormat("en-NG", { maximumFractionDigits: 0 }).format(naira)}`
-}
+export const LOCAL_CURRENCIES = [
+  { code: "NGN", label: "Naira", countries: ["NG"], decimals: 0 },
+  { code: "GHS", label: "Ghana cedi", countries: ["GH"], decimals: 0 },
+  { code: "KES", label: "Kenyan shilling", countries: ["KE"], decimals: 0 },
+  { code: "ZAR", label: "South African rand", countries: ["ZA"], decimals: 0 },
+  { code: "GBP", label: "British pound", countries: ["GB"], decimals: 2 },
+  {
+    code: "EUR",
+    label: "Euro",
+    countries: ["AT", "BE", "CY", "DE", "EE", "ES", "FI", "FR", "GR", "HR", "IE", "IT", "LT", "LU", "LV", "MT", "NL", "PT", "SI", "SK"],
+    decimals: 2,
+  },
+] as const
 
-/** Plain-text form for places that can't style, e.g. "₦3,000 ($2)". */
-export function formatNgnUsd(usdMinor: number, ngnPerUsd: number): string {
-  return `${formatNgn(usdMinor, ngnPerUsd)} (${formatUsd(usdMinor)})`
+export type LocalCurrencyCode = (typeof LOCAL_CURRENCIES)[number]["code"]
+
+/** Units of each local currency per US dollar. 0 = don't show it. */
+export type FxRates = Record<LocalCurrencyCode, number>
+
+/** The local currency shown beside dollars for a viewer, or null for dollars only. */
+export interface LocalCurrency {
+  code: LocalCurrencyCode
+  perUsd: number
 }
 
 /**
- * Naira typed in a form ("3,000" or "₦3000") → the USD cents we charge and
- * store, at `ngnPerUsd`. Rejects junk with NaN. Rounds to the nearest cent, so
- * the naira shown back can differ from what was typed by under one cent's worth.
+ * Which local currency a viewer sees. Unknown country → naira, Vision's main
+ * market. A country with no listed currency, or one whose rate is unset,
+ * sees dollars only.
  */
-export function ngnToUsdMinor(input: string | number, ngnPerUsd: number): number {
-  const n = typeof input === "number" ? input : Number(String(input).replace(/[₦,\s]/g, ""))
-  if (!Number.isFinite(n) || n < 0 || !(ngnPerUsd > 0)) return Number.NaN
-  return Math.round((n / ngnPerUsd) * 100)
+export function localCurrencyFor(country: string, rates: FxRates): LocalCurrency | null {
+  const c = (country || "").toUpperCase()
+  const match = c ? LOCAL_CURRENCIES.find((x) => (x.countries as readonly string[]).includes(c)) : LOCAL_CURRENCIES[0]
+  if (!match) return null
+  const perUsd = rates[match.code]
+  return perUsd > 0 ? { code: match.code, perUsd } : null
 }
 
-/** USD cents → whole naira as a plain string for an input; "" for nothing. */
-export function usdMinorToNgnInput(minor: number | undefined | null, ngnPerUsd: number): string {
-  return minor ? String(Math.round((minor / 100) * ngnPerUsd)) : ""
+/** A dollar amount in a local currency, for display only: ₦3,000, GH₵30, £1.58. */
+export function formatLocal(usdMinor: number, local: LocalCurrency): string {
+  const decimals = LOCAL_CURRENCIES.find((x) => x.code === local.code)?.decimals ?? 0
+  const amount = ((usdMinor ?? 0) / 100) * local.perUsd
+  return new Intl.NumberFormat("en", {
+    style: "currency",
+    currency: local.code,
+    currencyDisplay: "narrowSymbol",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: decimals,
+  }).format(decimals === 0 ? Math.round(amount) : amount)
+}
+
+/** Plain-text form for places that can't style: "$2 (₦3,000)", or "$2". */
+export function formatPriceText(usdMinor: number, local: LocalCurrency | null): string {
+  return local ? `${formatUsd(usdMinor)} (${formatLocal(usdMinor, local)})` : formatUsd(usdMinor)
+}
+
+/** USD cents → dollars as a plain string for an input ("2.5"); "" for nothing. */
+export function usdMinorToInput(minor: number | undefined | null): string {
+  return minor ? String(minor / 100) : ""
 }
 
 /** Dollars typed in a form ("2.5") → cents (250). Rejects junk with NaN. */

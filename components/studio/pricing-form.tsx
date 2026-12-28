@@ -8,8 +8,8 @@ import { Input } from "@/components/ui/input"
 import { Field, Notice, Panel } from "@/components/marketplace/form"
 import { updateStudioTitle } from "@/lib/actions/studio"
 import type { CatalogTitle } from "@/lib/catalog/types"
-import { ngnToUsdMinor, splitCharge, usdMinorToNgnInput } from "@/lib/marketplace/money"
-import { Money, NairaInput, useFx } from "@/components/marketplace/money"
+import { splitCharge, usdMinorToInput, usdToMinor } from "@/lib/marketplace/money"
+import { Money, UsdInput } from "@/components/marketplace/money"
 
 export function StudioPricingForm({
   title,
@@ -25,31 +25,29 @@ export function StudioPricingForm({
   defaultAccessHours: number
 }) {
   const router = useRouter()
-  const fx = useFx()
   const [mode, setMode] = React.useState<"free" | "paid">(monetised ? (title.pricing?.mode ?? "free") : "free")
-  // Fields hold naira; amounts are stored and charged in USD cents.
-  const toNaira = (minor: number | undefined) => usdMinorToNgnInput(minor, fx.rate)
-  const [price, setPrice] = React.useState(() => toNaira(title.pricing?.priceUsdMinor))
+  // Fields hold dollars ("2.50"); amounts are stored and charged in USD cents.
+  const [price, setPrice] = React.useState(() => usdMinorToInput(title.pricing?.priceUsdMinor))
   const [hours, setHours] = React.useState(String(title.pricing?.accessHours || defaultAccessHours))
   const r = title.rentals
   const [rentEnabled, setRentEnabled] = React.useState(r?.enabled ?? false)
-  const [regional, setRegional] = React.useState(() => toNaira(r?.regionalPerDayUsdMinor))
-  const [sponsored, setSponsored] = React.useState(() => toNaira(r?.sponsoredPerDayUsdMinor))
-  const [screening, setScreening] = React.useState(() => toNaira(r?.screeningPerDayUsdMinor))
+  const [regional, setRegional] = React.useState(() => usdMinorToInput(r?.regionalPerDayUsdMinor))
+  const [sponsored, setSponsored] = React.useState(() => usdMinorToInput(r?.sponsoredPerDayUsdMinor))
+  const [screening, setScreening] = React.useState(() => usdMinorToInput(r?.screeningPerDayUsdMinor))
   const [exclusive, setExclusive] = React.useState(r?.exclusive ?? false)
   const [pending, startTransition] = React.useTransition()
   const [message, setMessage] = React.useState<{ tone: "error" | "success"; text: string } | null>(null)
 
-  const priceMinor = ngnToUsdMinor(price || "0", fx.rate)
+  const priceMinor = usdToMinor(price || "0")
   const yourShare = Number.isFinite(priceMinor) ? splitCharge(priceMinor, commissionPct).earnerMinor : 0
 
   const save = (event: React.FormEvent) => {
     event.preventDefault()
     setMessage(null)
-    const toMinor = (v: string) => (v.trim() ? ngnToUsdMinor(v, fx.rate) : 0)
+    const toMinor = (v: string) => (v.trim() ? usdToMinor(v) : 0)
     const values = [priceMinor, toMinor(regional), toMinor(sponsored), toMinor(screening)]
     if (values.some((v) => !Number.isFinite(v))) {
-      return setMessage({ tone: "error", text: "Prices must be whole naira, like 3000." })
+      return setMessage({ tone: "error", text: "Prices must be in dollars, like 2.50." })
     }
     startTransition(async () => {
       const res = await updateStudioTitle(title._id, {
@@ -116,7 +114,7 @@ export function StudioPricingForm({
                 )
               }
             >
-              <NairaInput id="p-price" value={price} onChange={setPrice} placeholder={toNaira(2_00)} />
+              <UsdInput id="p-price" value={price} onChange={setPrice} placeholder="2.00" />
             </Field>
             <Field label="Watch window (hours)" htmlFor="p-hours" hint="How long a viewer can watch after paying.">
               <Input id="p-hours" type="number" min={1} max={720} value={hours} onChange={(e) => setHours(e.target.value)} />
@@ -141,13 +139,13 @@ export function StudioPricingForm({
         {rentEnabled ? (
           <div className="mt-4 grid gap-4 sm:grid-cols-3">
             <Field label="Regional rights, per day" htmlFor="r-regional" hint="Renter sells views in their area. Blank = not offered.">
-              <NairaInput id="r-regional" value={regional} onChange={setRegional} placeholder={toNaira(25_00)} />
+              <UsdInput id="r-regional" value={regional} onChange={setRegional} placeholder="25.00" />
             </Field>
             <Field label="Sponsored free viewing, per day" htmlFor="r-sponsored" hint="Everyone in the area watches free.">
-              <NairaInput id="r-sponsored" value={sponsored} onChange={setSponsored} placeholder={toNaira(40_00)} />
+              <UsdInput id="r-sponsored" value={sponsored} onChange={setSponsored} placeholder="40.00" />
             </Field>
             <Field label="Venue screening, per day" htmlFor="r-screening" hint="Shown at one venue on the booked dates.">
-              <NairaInput id="r-screening" value={screening} onChange={setScreening} placeholder={toNaira(15_00)} />
+              <UsdInput id="r-screening" value={screening} onChange={setScreening} placeholder="15.00" />
             </Field>
             <label className="flex items-start gap-2 text-sm text-muted-foreground sm:col-span-3">
               <input

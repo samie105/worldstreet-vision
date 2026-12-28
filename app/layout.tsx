@@ -17,7 +17,9 @@ import { listTitles } from "@/lib/catalog/queries"
 import { resolveVisionAppUrl } from "@/lib/site"
 import { cn } from "@/lib/utils"
 import { FxProvider } from "@/components/marketplace/money"
-import { getMarketplaceSettings } from "@/lib/marketplace/settings"
+import { getFxRates } from "@/lib/marketplace/settings"
+import { getViewerLocation } from "@/lib/marketplace/geo"
+import { localCurrencyFor } from "@/lib/marketplace/money"
 import { getAuthUser } from "@/lib/auth/clerk"
 
 const publicSans = Public_Sans({
@@ -68,11 +70,14 @@ export const metadata: Metadata = {
 const isProduction = process.env.NODE_ENV === "production"
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [recommendations, { ngnPerUsd }, viewer] = await Promise.all([
+  const [recommendations, rates, viewer, location] = await Promise.all([
     listTitles({ limit: 10 }).catch(() => []),
-    getMarketplaceSettings(),
+    getFxRates(),
     getAuthUser().catch(() => null),
+    getViewerLocation(),
   ])
+  // Prices are in dollars; this is the currency shown small beside them.
+  const localCurrency = localCurrencyFor(location.country, rates)
 
   const tree = (
     <html
@@ -95,7 +100,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <AuthGate>
                   <TooltipProvider>
                     <ProfilePickerGate>
-                      <FxProvider ngnPerUsd={ngnPerUsd}>
+                      <FxProvider local={localCurrency}>
                         <LayoutShell recommendations={recommendations} signedIn={Boolean(viewer)}>
                           {children}
                         </LayoutShell>

@@ -9,13 +9,20 @@ import { Field, Notice } from "@/components/marketplace/form"
 import { updateMarketplaceSettings } from "@/lib/actions/payouts"
 import type { MarketplaceSettings } from "@/lib/marketplace/settings"
 
-const FIELDS: { key: keyof MarketplaceSettings; label: string; hint: string; min: number; max: number }[] = [
+const RATE_HINT = "Shown small beside dollar prices to viewers in that country. 0 hides it."
+
+const FIELDS: { key: keyof MarketplaceSettings; label: string; hint: string; min: number; max: number; step?: string }[] = [
   { key: "commissionPct", label: "Vision fee (%)", hint: "Kept from every sale and rental. Producers get the rest.", min: 0, max: 100 },
   { key: "monetiseThreshold", label: "Unlock paid films at", hint: "Followers OR views, whichever a producer reaches first.", min: 0, max: 1_000_000 },
   { key: "defaultAccessHours", label: "Default watch window (hours)", hint: "Used when a producer doesn't set one.", min: 1, max: 720 },
   { key: "payoutHoldDays", label: "Payout hold (days)", hint: "How long a sale stays pending, so refunds stay possible.", min: 0, max: 90 },
   { key: "viewThresholdSeconds", label: "Seconds that count as a view", hint: "Or a quarter of the film, if that's shorter.", min: 1, max: 3600 },
-  { key: "ngnPerUsd", label: "Naira per dollar", hint: "Prices show in naira first, dollars beside. Payments stay in dollars.", min: 1, max: 1_000_000 },
+  { key: "ngnPerUsd", label: "Backup naira (₦) per $1", hint: "Used only when the WorldStreet Prediction rate can't be read. 0 hides naira.", min: 0, max: 1_000_000, step: "any" },
+  { key: "ghsPerUsd", label: "Ghana cedi (GH₵) per $1", hint: RATE_HINT, min: 0, max: 1_000_000, step: "any" },
+  { key: "kesPerUsd", label: "Kenyan shilling (KES) per $1", hint: RATE_HINT, min: 0, max: 1_000_000, step: "any" },
+  { key: "zarPerUsd", label: "South African rand (R) per $1", hint: RATE_HINT, min: 0, max: 1_000_000, step: "any" },
+  { key: "gbpPerUsd", label: "British pound (£) per $1", hint: RATE_HINT, min: 0, max: 1_000_000, step: "any" },
+  { key: "eurPerUsd", label: "Euro (€) per $1", hint: "Shown to viewers in euro countries. 0 hides it.", min: 0, max: 1_000_000, step: "any" },
 ]
 
 export function MarketplaceSettingsForm({ settings }: { settings: MarketplaceSettings }) {
@@ -47,6 +54,7 @@ export function MarketplaceSettingsForm({ settings }: { settings: MarketplaceSet
             type="number"
             min={f.min}
             max={f.max}
+            step={f.step}
             value={values[f.key]}
             onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))}
           />

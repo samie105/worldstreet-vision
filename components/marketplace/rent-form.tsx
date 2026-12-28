@@ -8,8 +8,8 @@ import { Input } from "@/components/ui/input"
 import { COUNTRIES, Field, Notice, Panel, countryName, newAttemptId } from "@/components/marketplace/form"
 import { CountrySelect } from "@/components/marketplace/country-select"
 import { createRental, type RentalReceipt } from "@/lib/actions/rentals"
-import { ngnToUsdMinor, splitCharge, usdMinorToNgnInput } from "@/lib/marketplace/money"
-import { Money, NairaInput, useFx } from "@/components/marketplace/money"
+import { splitCharge, usdToMinor } from "@/lib/marketplace/money"
+import { Money, UsdInput, useFx } from "@/components/marketplace/money"
 import { RENTAL_MODE_LABELS, perDayRate, quoteRental, type RentalMode } from "@/lib/marketplace/rental-quote"
 import type { IVisionTitleRentals } from "@/models/VisionTitle"
 
@@ -39,8 +39,8 @@ export function RentForm({
   const [startDate, setStartDate] = React.useState(todayIso())
   const [days, setDays] = React.useState("3")
   const fx = useFx()
-  // Naira; a $1 starting point at today's rate.
-  const [viewerPrice, setViewerPrice] = React.useState(() => usdMinorToNgnInput(100, fx.rate))
+  // Dollars; $1 to start.
+  const [viewerPrice, setViewerPrice] = React.useState("1")
   const [venue, setVenue] = React.useState("")
   const [renterName, setRenterName] = React.useState(defaultName)
   const [pending, startTransition] = React.useTransition()
@@ -54,7 +54,7 @@ export function RentForm({
 
   const nDays = Number(days)
   const quote = quoteRental(rentals, mode, nDays)
-  const viewerPriceMinor = ngnToUsdMinor(viewerPrice || "0", fx.rate)
+  const viewerPriceMinor = usdToMinor(viewerPrice || "0")
   const short = quote.available && walletBalanceMinor != null && walletBalanceMinor < quote.feeUsdMinor
 
   if (receipt) {
@@ -176,7 +176,7 @@ export function RentForm({
                 )
               }
             >
-              <NairaInput id="rent-viewer-price" value={viewerPrice} onChange={setViewerPrice} />
+              <UsdInput id="rent-viewer-price" value={viewerPrice} onChange={setViewerPrice} />
             </Field>
           ) : null}
           <Field

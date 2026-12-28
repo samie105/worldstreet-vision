@@ -13,8 +13,16 @@ export interface IVisionSettings extends Document {
   payoutHoldDays: number
   /** Seconds watched (or 25% of the film, whichever is less) that count as a view. */
   viewThresholdSeconds: number
-  /** Naira per US dollar, for showing prices in naira. Payments stay in dollars. */
+  /**
+   * Local currency per US dollar, shown small beside dollar prices to viewers
+   * in that country. Payments stay in dollars. 0 = don't show that currency.
+   */
   ngnPerUsd: number
+  ghsPerUsd: number
+  kesPerUsd: number
+  zarPerUsd: number
+  gbpPerUsd: number
+  eurPerUsd: number
   updatedBy: string
   updatedAt: Date
 }
@@ -27,7 +35,12 @@ const VisionSettingsSchema = new Schema<IVisionSettings>(
     defaultAccessHours: { type: Number, default: 48, min: 1 },
     payoutHoldDays: { type: Number, default: 7, min: 0 },
     viewThresholdSeconds: { type: Number, default: 120, min: 1 },
-    ngnPerUsd: { type: Number, default: 1500, min: 1 },
+    ngnPerUsd: { type: Number, default: 1500, min: 0 },
+    ghsPerUsd: { type: Number, default: 0, min: 0 },
+    kesPerUsd: { type: Number, default: 0, min: 0 },
+    zarPerUsd: { type: Number, default: 0, min: 0 },
+    gbpPerUsd: { type: Number, default: 0, min: 0 },
+    eurPerUsd: { type: Number, default: 0, min: 0 },
     updatedBy: { type: String, default: "" },
   },
   { timestamps: true, collection: "vision_settings" },
