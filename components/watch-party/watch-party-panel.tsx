@@ -1,9 +1,16 @@
 "use client"
 
 import * as React from "react"
-import * as Ably from "ably"
+import {
+  createClient,
+  type ConnectionStateChange,
+  type Message,
+  type PresenceMessage,
+  type PubSubClient,
+  type RealtimeChannel,
+  type TokenRequest,
+} from "@ably/pubsub-device"
 import { useRouter, usePathname, useSearchParams } from "next/navigation"
-import type { Message, RealtimeChannel, Realtime as RealtimeClient, TokenRequest } from "ably"
 import { HugeiconsIcon } from "@hugeicons/react"
 import {
   Copy01Icon,
@@ -188,7 +195,7 @@ export function WatchPartyPanel({
   const [joinCodeInput, setJoinCodeInput] = React.useState("")
   const [joining, setJoining] = React.useState(false)
   const channelRef = React.useRef<RealtimeChannel | null>(null)
-  const realtimeRef = React.useRef<RealtimeClient | null>(null)
+  const realtimeRef = React.useRef<PubSubClient | null>(null)
   const onPartyEndedRef = React.useRef(onPartyEnded)
   onPartyEndedRef.current = onPartyEnded
   const isHost = !!session && !!user && session.hostId === user.userId
@@ -348,7 +355,7 @@ export function WatchPartyPanel({
     const usr = userRef.current
     if (!sess || !usr || !sessionInviteCode || !viewerUserId) return
     setRealtimeStatus("connecting")
-    const realtime = new Ably.Realtime({
+    const realtime = createClient({
       authCallback: async (_params, callback) => {
         try {
           // The invite token doubles as a join credential: if this viewer's
@@ -373,7 +380,7 @@ export function WatchPartyPanel({
     realtimeRef.current = realtime
 
     // Surface connection state in the UI so silent disconnects are visible.
-    const onConnectionStateChange = (change: Ably.ConnectionStateChange) => {
+    const onConnectionStateChange = (change: ConnectionStateChange) => {
       const state = change.current as RealtimeStatus
       setRealtimeStatus(state)
     }
@@ -522,17 +529,17 @@ export function WatchPartyPanel({
         ]),
       )
     }
-    const nameOf = (pm: Ably.PresenceMessage): string => {
+    const nameOf = (pm: PresenceMessage): string => {
       const data = pm.data as PresenceMember | undefined
       return data?.displayName?.trim() || "Someone"
     }
-    const onPresenceEnter = (pm: Ably.PresenceMessage) => {
+    const onPresenceEnter = (pm: PresenceMessage) => {
       void refreshPresence()
       if (pm.clientId && pm.clientId !== viewerUserId) {
         pushSystemLine(`${nameOf(pm)} joined the party`)
       }
     }
-    const onPresenceLeave = (pm: Ably.PresenceMessage) => {
+    const onPresenceLeave = (pm: PresenceMessage) => {
       void refreshPresence()
       if (pm.clientId && pm.clientId !== viewerUserId) {
         pushSystemLine(`${nameOf(pm)} left`)

@@ -1,14 +1,14 @@
 import "server-only"
 
-import Ably from "ably"
+import { createHttpClient, type PubSubHttpClient } from "@ably/pubsub-server"
 
 import { env } from "@/lib/env"
 
-let cachedClient: Ably.Rest | null = null
+let cachedClient: PubSubHttpClient | null = null
 
-export function getAblyRest(): Ably.Rest {
+export function getAblyRest(): PubSubHttpClient {
   if (cachedClient) return cachedClient
-  cachedClient = new Ably.Rest(env.ably.apiKey)
+  cachedClient = createHttpClient(env.ably.apiKey)
   return cachedClient
 }
 
