@@ -153,8 +153,10 @@
 }
 
 @theme inline {
-    --font-sans: var(--font-sans);
-    --font-display: var(--font-display), var(--font-sans), system-ui, sans-serif;
+    /* The "Extra" faces only cover characters the main files lack; see app/fonts/extra.css. */
+    --font-sans: "Public Sans Extra", var(--font-sans);
+    --font-display: "Poppins Extra", "Public Sans Extra", var(--font-display), var(--font-sans), system-ui, sans-serif;
+    --font-mono: "Geist Mono Extra", var(--font-mono);
 
     /* House token utilities — same names the dashboard exposes. */
     --color-credit: var(--credit);
@@ -240,7 +242,7 @@
     }
   /* Display face (Poppins) for headings; money/stats keep tabular digits. */
   h1, h2, h3 {
-    font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+    font-family: "Poppins Extra", "Public Sans Extra", var(--font-display), var(--font-sans), system-ui, sans-serif;
   }
 
   /* Film grain — the same overlay the hub and dashboard run, so the three

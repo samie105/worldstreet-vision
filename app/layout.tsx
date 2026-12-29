@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next"
-import { Geist_Mono, Poppins, Public_Sans } from "next/font/google"
+import localFont from "next/font/local"
 import { ClerkProvider } from "@clerk/nextjs"
 import { NuqsAdapter } from "nuqs/adapters/next/app"
 
+import "./fonts/extra.css"
 import "./globals.css"
 
 import { ThemeProvider } from "@/components/theme-provider"
@@ -22,17 +23,25 @@ import { getViewerLocation } from "@/lib/marketplace/geo"
 import { localCurrencyFor } from "@/lib/marketplace/money"
 import { getAuthUser } from "@/lib/auth/clerk"
 
-const publicSans = Public_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+// Fonts live in app/fonts, so a build never depends on reaching Google Fonts.
+const publicSans = localFont({
+  src: "./fonts/public-sans-latin.woff2",
+  weight: "400 700",
   variable: "--font-sans",
 })
-const poppins = Poppins({
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
+const poppins = localFont({
+  src: [
+    { path: "./fonts/poppins-600-latin.woff2", weight: "600" },
+    { path: "./fonts/poppins-700-latin.woff2", weight: "700" },
+    { path: "./fonts/poppins-800-latin.woff2", weight: "800" },
+  ],
   variable: "--font-display",
 })
-const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono" })
+const geistMono = localFont({
+  src: "./fonts/geist-mono-latin.woff2",
+  weight: "100 900",
+  variable: "--font-mono",
+})
 
 export const viewport: Viewport = {
   width: "device-width",
