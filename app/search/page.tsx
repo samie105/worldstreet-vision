@@ -1,5 +1,6 @@
 import { Suspense } from "react"
 
+import { watchableFirst } from "@/lib/catalog/coming-soon"
 import { listTitles } from "@/lib/catalog/queries"
 import { SearchInput } from "@/components/catalog/search-input"
 
@@ -14,6 +15,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const initialResults = await listTitles({
     search: params.q || undefined,
     genre: params.genre || undefined,
+    show: params.q ? undefined : "watchable",
     limit: 60,
   })
 
@@ -29,7 +31,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         <SearchInput
           initialQuery={params.q}
           initialGenre={params.genre}
-          initialResults={initialResults}
+          initialResults={watchableFirst(initialResults)}
         />
       </Suspense>
     </div>

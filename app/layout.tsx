@@ -80,7 +80,7 @@ const isProduction = process.env.NODE_ENV === "production"
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [recommendations, rates, viewer, location] = await Promise.all([
-    listTitles({ limit: 10 }).catch(() => []),
+    listTitles({ show: "watchable", limit: 10 }).catch(() => []),
     getFxRates(),
     getAuthUser().catch(() => null),
     getViewerLocation(),

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { isComingSoon, isSampleVideo, linkVerdict } from "../../lib/catalog/coming-soon.ts"
+import { isComingSoon, isSampleVideo, linkVerdict, watchableFirst } from "../../lib/catalog/coming-soon.ts"
 
 const series = { mainAssetId: null, seasons: [{ episodes: [{ assetId: "e1" }, { assetId: "e2" }] }] }
 
@@ -9,6 +9,11 @@ test("a film is coming soon when its video is missing or not watchable", () => {
   assert.equal(isComingSoon({ mainAssetId: null }, new Set(["a"])), true)
   assert.equal(isComingSoon({ mainAssetId: "gone" }, new Set(["a"])), true)
   assert.equal(isComingSoon({ mainAssetId: "a" }, new Set(["a"])), false)
+})
+
+test("search shows films that play before the ones on their way", () => {
+  const films = [{ id: 1, comingSoon: true }, { id: 2 }, { id: 3, comingSoon: true }, { id: 4, comingSoon: false }]
+  assert.deepEqual(watchableFirst(films).map((f) => f.id), [2, 4, 1, 3])
 })
 
 test("a series can be watched once any episode can", () => {

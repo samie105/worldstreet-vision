@@ -11,7 +11,7 @@ import {
 import { Hero } from "@/components/catalog/hero"
 import { TitleRail } from "@/components/catalog/title-rail"
 import { COMING_SOON_HREF, COMING_SOON_LABEL } from "@/lib/catalog/coming-soon"
-import { playableFirst } from "@/lib/catalog/header-mix"
+import { distinctRows, playableFirst } from "@/lib/catalog/header-mix"
 import type { CatalogTitle } from "@/lib/catalog/types"
 import { Skeleton } from "@/components/ui/skeleton"
 import { PublicLanding } from "@/components/landing/public-landing"
@@ -40,15 +40,14 @@ async function Home() {
   const user = await getAuthUser()
   const featured = await listHeaderTitles()
   const hero = featured[0] ?? null
-  const [rails, continueItems, all] = await Promise.all([
+  const [rails, continueItems, comingSoon] = await Promise.all([
     buildHomeRails(user?.userId ?? null),
     user?.userId ? listContinueWatching(user.userId) : Promise.resolve([]),
-    listTitles({ limit: 120 }),
+    listTitles({ show: "coming-soon", limit: 120 }),
   ])
 
-  const comingSoon = all.filter((title) => title.comingSoon).slice(0, 24)
-  const shownRails = rails.filter(({ titles }) => titles.length > 0)
   const ranked = (slug: string) => slug.startsWith("top-10")
+  const shownRails = distinctRows(rails, ({ rail }) => ranked(rail.slug))
 
   const progressByTitleId: Record<string, number | undefined> = {}
   for (const item of continueItems) {
@@ -91,7 +90,8 @@ async function Home() {
 
       {/* A rail with nothing in it is noise, not information — an editor can
           configure a rail before its titles exist, and the placeholder read as
-          breakage on the live site. Empty rails simply don't render. */}
+          breakage on the live site. Empty rails, and ones that only repeat the
+          rows above, simply don't render. */}
       {shownRails.map(({ rail, titles }, index) => (
         <Fragment key={rail._id}>
           <TitleRail

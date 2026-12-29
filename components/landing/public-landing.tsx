@@ -13,7 +13,6 @@ import { buttonVariants } from "@/components/ui/button-variants"
 import { connectDB } from "@/lib/db/mongodb"
 import { resolveVisionAppUrl } from "@/lib/site"
 import { markComingSoon } from "@/lib/catalog/availability"
-import { COMING_SOON_SHORT } from "@/lib/catalog/coming-soon"
 import { cn } from "@/lib/utils"
 import VisionTitle from "@/models/VisionTitle"
 
@@ -43,7 +42,6 @@ interface ShowcaseTitle {
   title: string
   year: number | null
   posterUrl: string
-  comingSoon: boolean
 }
 
 /**
@@ -67,7 +65,7 @@ async function listShowcaseTitles(limit = 14): Promise<ShowcaseTitle[]> {
       { title: 1, releaseYear: 1, posterUrl: 1, mainAssetId: 1 },
     )
       .sort({ publishAt: -1, createdAt: -1 })
-      .limit(limit)
+      .limit(120)
       .lean()
     const titles = await markComingSoon(
       docs.map((d) => ({
@@ -78,12 +76,11 @@ async function listShowcaseTitles(limit = 14): Promise<ShowcaseTitle[]> {
         mainAssetId: d.mainAssetId ?? null,
       })),
     )
-    return titles.map((t) => ({
+    return titles.filter((t) => !t.comingSoon).slice(0, limit).map((t) => ({
       id: t._id,
       title: t.title,
       year: t.year,
       posterUrl: t.posterUrl,
-      comingSoon: Boolean(t.comingSoon),
     }))
   } catch {
     return []
@@ -202,9 +199,7 @@ export async function PublicLanding() {
                   />
                 </div>
                 <p className="mt-2 truncate text-sm font-medium">{t.title}</p>
-                {t.comingSoon ? (
-                  <p className="text-xs text-white/55">{COMING_SOON_SHORT}</p>
-                ) : t.year ? <p className="text-xs text-muted-foreground">{t.year}</p> : null}
+                {t.year ? <p className="text-xs text-muted-foreground">{t.year}</p> : null}
               </li>
             ))}
           </ul>

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 
-import { HEADER_TAG, looksModern, mixHeaderFilms, playableFirst } from "../../lib/catalog/header-mix.ts"
+import { distinctRows, HEADER_TAG, looksModern, mixHeaderFilms, playableFirst } from "../../lib/catalog/header-mix.ts"
 
 const film = (title, extra = {}) => ({ _id: title, title, releaseYear: 2010, ...extra })
 const names = (films) => films.map((f) => f.title).join(",")
@@ -21,6 +21,18 @@ test("a film is never shown twice", () => {
 test("either list may be empty", () => {
   assert.equal(names(mixHeaderFilms([], [film("x")])), "x")
   assert.equal(names(mixHeaderFilms([film("A"), film("B")], [])), "A,B")
+})
+
+test("free films fill the header when there are few others, up to twelve", () => {
+  const free = Array.from({ length: 20 }, (_, i) => film(`f${i}`))
+  assert.equal(mixHeaderFilms([film("A")], free).length, 12)
+  assert.equal(mixHeaderFilms(["A", "B", "C", "D", "E", "F"].map((t) => film(t)), free).length, 12)
+})
+
+test("rows that only repeat the ones above are dropped; ranked rows stay", () => {
+  const row = (name, ids) => ({ name, titles: ids.split("").map((_id) => ({ _id })) })
+  const rows = [row("top", "abc"), row("trending", "abcdef"), row("new", "fedcba"), row("drama", "x"), row("comedy", "axyz"), row("empty", "")]
+  assert.deepEqual(distinctRows(rows, (r) => r.name === "top").map((r) => r.name), ["top", "trending", "comedy"])
 })
 
 test("only recent films, or ones an admin tagged, suit the header", () => {

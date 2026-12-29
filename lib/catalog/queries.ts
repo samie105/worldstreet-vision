@@ -1,5 +1,7 @@
 import "server-only"
 
+import { cache } from "react"
+
 import { connectDB } from "@/lib/db/mongodb"
 import {
   getActiveViewerProfile,
@@ -11,7 +13,7 @@ import VisionTitle from "@/models/VisionTitle"
 import VisionWatchProgress from "@/models/VisionWatchProgress"
 
 import { markComingSoon } from "./availability"
-import { HEADER_TAG, looksModern, mixHeaderFilms, MODERN_FROM_YEAR } from "./header-mix"
+import { looksModern, mixHeaderFilms } from "./header-mix"
 import { isKidSafeTitle, KID_SAFE_RATING_VALUES } from "./maturity"
 import {
   serializeAsset,
@@ -41,9 +43,24 @@ interface ListTitlesOptions {
   search?: string
   limit?: number
   skip?: number
-  /** Only free films with modern artwork, or ones an admin tagged for the home header. */
-  headerFree?: boolean
+  /** "watchable" for every ordinary shelf; "coming-soon" for the Coming soon category. Published films only. */
+  show?: "watchable" | "coming-soon"
 }
+
+/** Most published films a page looks through when it builds its shelves. */
+const SHELF_SIZE = 500
+
+/**
+ * Every published film, best first, marked with whether it can be watched.
+ * Cached per request, so the header, rows and Coming soon share one look-up.
+ */
+const publishedShelf = cache(async (): Promise<CatalogTitle[]> => {
+  await connectDB()
+  const docs = await VisionTitle.find({ status: "published" })
+    .sort({ weight: -1, publishAt: -1, createdAt: -1 })
+    .limit(SHELF_SIZE)
+  return markComingSoon(docs.map(serializeTitle))
+})
 
 /**
  * True once the catalogue holds anything at all. Distinguishes "this query
@@ -66,6 +83,18 @@ export async function listTitles(options: ListTitlesOptions = {}): Promise<Catal
   } catch {
     return applyKidFilter(filterMockTitles(options), kidProfile)
   }
+  if (options.show) {
+    const soon = options.show === "coming-soon"
+    const shelf = await publishedShelf()
+    // Nothing published: demo titles stand in only when nothing was ever added.
+    if (shelf.length === 0) {
+      return applyKidFilter(soon || (await hasCatalogue()) ? [] : filterMockTitles(options), kidProfile)
+    }
+    const skip = options.skip ?? 0
+    return applyKidFilter(shelf, kidProfile)
+      .filter((title) => Boolean(title.comingSoon) === soon && (!options.genre || title.genres.includes(options.genre)))
+      .slice(skip, skip + (options.limit ?? 60))
+  }
   const filter: Record<string, unknown> = {}
   if (options.status) {
     filter.status = Array.isArray(options.status)
@@ -75,11 +104,6 @@ export async function listTitles(options: ListTitlesOptions = {}): Promise<Catal
     filter.status = "published"
   }
   if (options.genre) filter.genres = options.genre
-  if (options.headerFree) {
-    filter.posterUrl = { $nin: [null, ""] }
-    filter.tags = "free-to-stream"
-    filter.$or = [{ releaseYear: { $gte: MODERN_FROM_YEAR } }, { tags: HEADER_TAG }]
-  }
   if (options.search) {
     const safe = options.search.trim().slice(0, 80)
     if (safe.length > 0) {
@@ -104,13 +128,11 @@ export async function listTitles(options: ListTitlesOptions = {}): Promise<Catal
   return applyKidFilter(await hasCatalogue() ? [] : filterMockTitles(options), kidProfile)
 }
 
-/** The home header: the top modern-looking films, with free ones that play right away in between. */
+/** The home header: modern-looking films that can be watched now, free ones mixed in with the rest. */
 export async function listHeaderTitles(): Promise<CatalogTitle[]> {
-  const [ranked, free] = await Promise.all([
-    listTitles({ limit: 60 }),
-    listTitles({ headerFree: true, limit: 18 }).catch(() => []),
-  ])
-  return mixHeaderFilms(ranked.filter(looksModern).slice(0, 6), free)
+  const films = (await listTitles({ show: "watchable", limit: SHELF_SIZE })).filter(looksModern)
+  const isFree = (film: CatalogTitle) => film.tags.includes("free-to-stream")
+  return mixHeaderFilms(films.filter((film) => !isFree(film)).slice(0, 6), films.filter(isFree))
 }
 
 /** Titles that share genres with the current title, excluding it, for detail rails. */
@@ -119,7 +141,7 @@ export async function listRelatedTitles(
   genres: string[],
   limit = 14,
 ): Promise<CatalogTitle[]> {
-  const pool = await listTitles({ limit: 96 })
+  const pool = await listTitles({ show: "watchable", limit: SHELF_SIZE })
   const ex = excludeSlug.trim().toLowerCase()
   const genreSet = new Set(genres)
   const scored = pool
@@ -213,45 +235,29 @@ export async function buildHomeRails(authUserId: string | null): Promise<RailWit
     return applyKidFilterToRails(buildMockRails(), kidProfile)
   }
 
-  const kidMaturityFilter = kidProfile
-    ? { maturityRating: { $in: KID_SAFE_RATING_VALUES } }
-    : {}
+  // Every row holds films that can be watched now; the rest wait in Coming soon.
+  const pool = await listTitles({ show: "watchable", limit: SHELF_SIZE })
+  const added = (title: CatalogTitle) => Date.parse(title.publishAt ?? title.createdAt) || 0
 
   const built = await Promise.all(
     rails.map(async (rail) => {
       let titles: CatalogTitle[] = []
       switch (rail.kind) {
         case "manual": {
-          if (rail.manualSlugs.length > 0) {
-            const docs = await VisionTitle.find({
-              slug: { $in: rail.manualSlugs },
-              status: "published",
-              ...kidMaturityFilter,
-            })
-            const ordered: CatalogTitle[] = []
-            const map = new Map(docs.map((d) => [d.slug, serializeTitle(d)]))
-            for (const slug of rail.manualSlugs) {
-              const t = map.get(slug.toLowerCase())
-              if (t) ordered.push(t)
-            }
-            titles = ordered
-          }
+          const bySlug = new Map(pool.map((title) => [title.slug, title]))
+          titles = rail.manualSlugs.flatMap((slug) => bySlug.get(slug.toLowerCase()) ?? [])
           break
         }
         case "trending":
-          titles = await listTitles({ limit: 18 })
+          titles = pool.slice(0, 18)
           break
-        case "newest": {
-          await connectDB()
-          const docs = await VisionTitle.find({ status: "published", ...kidMaturityFilter })
-            .sort({ publishAt: -1, createdAt: -1 })
-            .limit(18)
-          titles = docs.map(serializeTitle)
+        case "newest":
+          titles = [...pool].sort((a, b) => added(b) - added(a)).slice(0, 18)
           break
-        }
         case "genre":
           if (rail.genreFilter) {
-            titles = await listTitles({ genre: rail.genreFilter, limit: 18 })
+            const genre = rail.genreFilter
+            titles = pool.filter((title) => title.genres.includes(genre)).slice(0, 18)
           }
           break
         case "continue":
@@ -266,15 +272,7 @@ export async function buildHomeRails(authUserId: string | null): Promise<RailWit
   )
   // The two Top 10 rails lead the shelf order (right after the page's own
   // Continue-watching rail), ahead of every configured genre/collection rail.
-  const top10Rails = await buildTop10Rails(kidMaturityFilter)
-  const allRails = [...top10Rails, ...built]
-  // One look-up for the whole page, however many rails a film appears on.
-  const unique = new Map(allRails.flatMap(({ titles }) => titles.map((title) => [title._id, title] as const)))
-  const marked = new Map((await markComingSoon([...unique.values()])).map((title) => [title._id, title]))
-  return applyKidFilterToRails(
-    allRails.map(({ rail, titles }) => ({ rail, titles: titles.map((title) => marked.get(title._id) ?? title) })),
-    kidProfile,
-  )
+  return applyKidFilterToRails([...buildTop10Rails(pool), ...built], kidProfile)
 }
 
 // ── Top 10 rails (derived, not stored) ──────────────────────────────────────
@@ -316,20 +314,10 @@ function derivedRail(id: string, slug: string, label: string): CatalogRail {
  * platform's home market, so titles carrying Nigerian markers (tags such as
  * "nollywood"/"nigeria", or Nigerian signals in the metadata) lead in weight
  * order, topped up with the wider catalogue rotated deterministically by day
- * so the rail doesn't mirror the global Top 10.
+ * so the rail doesn't mirror the global Top 10. It waits until at least one
+ * Nigerian film can be watched.
  */
-async function buildTop10Rails(
-  kidMaturityFilter: Record<string, unknown>,
-): Promise<RailWithTitles[]> {
-  let pool: CatalogTitle[] = []
-  try {
-    const docs = await VisionTitle.find({ status: "published", ...kidMaturityFilter })
-      .sort({ weight: -1, publishAt: -1, createdAt: -1 })
-      .limit(120)
-    pool = docs.map(serializeTitle)
-  } catch {
-    return []
-  }
+function buildTop10Rails(pool: CatalogTitle[]): RailWithTitles[] {
   // Nothing seeded yet — the mock/demo home path handles that world.
   if (pool.length === 0) return []
 
@@ -349,7 +337,7 @@ async function buildTop10Rails(
   const dayIndex = Math.floor(Date.now() / 86_400_000)
   const offset = rest.length > 0 ? dayIndex % rest.length : 0
   const nigeriaTitles = [...nigerian, ...rest.slice(offset), ...rest.slice(0, offset)].slice(0, 10)
-  if (nigeriaTitles.length >= 4) {
+  if (nigerian.length > 0 && nigeriaTitles.length >= 4) {
     rails.push({
       rail: derivedRail("derived-top10-nigeria", "top-10-in-nigeria", "Top 10 in Nigeria"),
       titles: nigeriaTitles,
@@ -441,7 +429,7 @@ export async function listContinueWatching(
   const items = progress
     .map((p) => {
       const title = titleMap.get(p.titleId)
-      if (!title) return null
+      if (!title || title.comingSoon) return null
       return {
         title,
         asset: assetMap.get(p.assetId) ?? null,

@@ -68,7 +68,7 @@ export default async function MyListPage() {
   }
 
   if (titles.length === 0) {
-    titles = (await listTitles({ limit: 4 })).slice(0, 4)
+    titles = await listTitles({ show: "watchable", limit: 4 })
   }
 
   return (

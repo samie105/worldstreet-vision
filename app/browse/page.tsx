@@ -13,8 +13,8 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
   const { genre: requestedGenre, category } = await searchParams
   const soonOnly = category === "coming-soon"
   const genre = soonOnly ? undefined : requestedGenre
-  const found = await listTitles({ genre, limit: 120 })
-  const titles = soonOnly ? found.filter((title) => title.comingSoon) : playableFirst(found)
+  const found = await listTitles({ genre, show: soonOnly ? "coming-soon" : "watchable", limit: 120 })
+  const titles = soonOnly ? found : playableFirst(found)
   const genres = await collectGenres()
 
   return (
@@ -74,7 +74,7 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
 }
 
 async function collectGenres(): Promise<string[]> {
-  const titles = await listTitles({ limit: 120 })
+  const titles = await listTitles({ show: "watchable", limit: 120 })
   const set = new Set<string>()
   for (const title of titles) {
     for (const genre of title.genres) {

@@ -46,3 +46,8 @@ export function titleAssetIds(title: PlayableParts): string[] {
 export function isComingSoon(title: PlayableParts, watchable: ReadonlySet<string>): boolean {
   return !titleAssetIds(title).some((id) => watchable.has(id))
 }
+
+/** Films that can be watched, then the ones still on their way; the order is otherwise kept. */
+export function watchableFirst<T extends { comingSoon?: boolean }>(films: T[]): T[] {
+  return [...films.filter((film) => !film.comingSoon), ...films.filter((film) => film.comingSoon)]
+}
