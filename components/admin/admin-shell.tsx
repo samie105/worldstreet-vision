@@ -5,6 +5,7 @@ import {
   CloudUploadIcon,
   Compass01Icon,
   DashboardSquare01Icon,
+  FileSearchIcon,
   Money03Icon,
   Settings01Icon,
   UserGroupIcon,
@@ -25,6 +26,7 @@ const ADMIN_NAV_GROUPS: ConsoleNavGroup[] = [
     items: [
       { label: "Catalog", href: "/admin/catalog", icon: Video01Icon },
       { label: "Home rails", href: "/admin/rails", icon: Compass01Icon },
+      { label: "Free films", href: "/admin/archive", icon: FileSearchIcon },
     ],
   },
   {

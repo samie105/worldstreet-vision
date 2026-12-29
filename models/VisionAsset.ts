@@ -35,6 +35,9 @@ export interface IVisionAsset extends Document {
   /** Direct MP4/HLS URL for free-to-stream sources (public domain, CC). Unsigned. */
   demoPlaybackUrl?: string
   demoPosterUrl?: string
+  /** The direct URL, once it was found missing. Ignored after the URL is corrected. */
+  deadPlaybackUrl?: string
+  linkCheckedAt?: Date
   createdAt: Date
   updatedAt: Date
 }
@@ -78,6 +81,8 @@ const VisionAssetSchema = new Schema<IVisionAsset>(
     // No defaults: older seeded docs carry these via the raw driver.
     demoPlaybackUrl: { type: String },
     demoPosterUrl: { type: String },
+    deadPlaybackUrl: { type: String },
+    linkCheckedAt: { type: Date },
   },
   { timestamps: true, collection: "vision_assets" },
 )

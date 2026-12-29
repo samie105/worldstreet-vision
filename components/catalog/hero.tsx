@@ -17,6 +17,7 @@ import {
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { PreviewClip } from "@/components/player/preview-clip"
+import { COMING_SOON_LABEL } from "@/lib/catalog/coming-soon"
 import { posterAtWidth } from "@/lib/catalog/poster"
 import type { CatalogTitle } from "@/lib/catalog/types"
 
@@ -181,14 +182,23 @@ function HeroPoster({ title, resumeSeconds = 0 }: Omit<HeroProps, "variant">) {
               transition={{ duration: 0.55, delay: 0.34, ease: "easeOut" }}
               className="mt-3 flex flex-wrap items-center gap-2"
             >
-              <Link
-                href={playHref}
-                className="inline-flex items-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-black/40 transition hover:bg-brand-active"
-                data-testid="hero-play"
-              >
-                <HugeiconsIcon icon={PlayIcon} strokeWidth={2.5} className="size-4" />
-                {resumeSeconds > 5 ? "Resume" : "Play"}
-              </Link>
+              {title.comingSoon ? (
+                <span
+                  className="inline-flex items-center rounded-md bg-white/12 px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-md"
+                  data-testid="hero-coming-soon"
+                >
+                  {COMING_SOON_LABEL}
+                </span>
+              ) : (
+                <Link
+                  href={playHref}
+                  className="inline-flex items-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-black/40 transition hover:bg-brand-active"
+                  data-testid="hero-play"
+                >
+                  <HugeiconsIcon icon={PlayIcon} strokeWidth={2.5} className="size-4" />
+                  {resumeSeconds > 5 ? "Resume" : "Play"}
+                </Link>
+              )}
               <Link
                 href={`/title/${title.slug}`}
                 className="inline-flex items-center gap-2 rounded-md border border-white/25 bg-white/12 px-5 py-2.5 text-sm font-semibold text-white backdrop-blur-md transition hover:bg-white/20"
@@ -559,14 +569,20 @@ function HeroPanel({
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/20" />
 
       <Link
-        href={playHref}
-        data-testid={primary ? "hero-play" : undefined}
-        aria-label={`${playLabel} ${title.title}`}
+        href={title.comingSoon ? `/title/${title.slug}` : playHref}
+        data-testid={primary ? (title.comingSoon ? "hero-coming-soon" : "hero-play") : undefined}
+        aria-label={title.comingSoon ? `${title.title} — ${COMING_SOON_LABEL}` : `${playLabel} ${title.title}`}
         className="absolute inset-0 flex items-center justify-center focus-visible:outline-none"
       >
-        <span className="flex size-11 items-center justify-center rounded-full bg-white/15 text-white shadow-[0_10px_30px_-8px_rgba(0,0,0,0.8)] ring-1 ring-white/40 backdrop-blur-md transition duration-300 group-hover:bg-white/25 group-hover:scale-105 md:size-14">
-          <HugeiconsIcon icon={PlayIcon} strokeWidth={2.5} className="size-4 md:size-5" />
-        </span>
+        {title.comingSoon ? (
+          <span className="rounded-full bg-black/60 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/30 backdrop-blur-md md:text-base">
+            {COMING_SOON_LABEL}
+          </span>
+        ) : (
+          <span className="flex size-11 items-center justify-center rounded-full bg-white/15 text-white shadow-[0_10px_30px_-8px_rgba(0,0,0,0.8)] ring-1 ring-white/40 backdrop-blur-md transition duration-300 group-hover:bg-white/25 group-hover:scale-105 md:size-14">
+            <HugeiconsIcon icon={PlayIcon} strokeWidth={2.5} className="size-4 md:size-5" />
+          </span>
+        )}
       </Link>
 
       {/* Certificate, set big — the one piece of type the artwork never has. */}

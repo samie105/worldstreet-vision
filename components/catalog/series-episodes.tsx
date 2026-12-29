@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from "motion/react"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { PlayIcon, ArrowDown01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
 
+import { COMING_SOON_LABEL } from "@/lib/catalog/coming-soon"
 import { cn, formatDuration } from "@/lib/utils"
 import type { CatalogTitle } from "@/lib/catalog/types"
 
@@ -158,11 +159,7 @@ export function SeriesEpisodes({ title, progressMap }: SeriesEpisodesProps) {
 
           return (
             <li key={episode._id}>
-              <Link
-                href={`/watch/${episode.assetId}${resumeQS}`}
-                className="group flex flex-col gap-3 rounded-xl border border-border/60 bg-card/60 p-3 transition hover:bg-card md:flex-row md:items-center md:gap-4"
-                data-testid="episode-row"
-              >
+              <EpisodeRow href={episode.comingSoon ? null : `/watch/${episode.assetId}${resumeQS}`}>
                 <div className="relative h-32 w-full shrink-0 overflow-hidden rounded-md bg-muted md:h-24 md:w-44">
                   {episode.thumbnailUrl ? (
                     <Image
@@ -176,11 +173,13 @@ export function SeriesEpisodes({ title, progressMap }: SeriesEpisodesProps) {
                   ) : null}
 
                   {/* Hover play overlay */}
-                  <div className="absolute inset-0 flex items-center justify-center bg-black/0 transition group-hover:bg-black/40">
-                    <span className="rounded-full bg-white/95 p-2 text-black opacity-0 transition group-hover:opacity-100">
-                      <HugeiconsIcon icon={PlayIcon} strokeWidth={2.5} className="size-4" />
-                    </span>
-                  </div>
+                  {episode.comingSoon ? null : (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/0 transition group-hover:bg-black/40">
+                      <span className="rounded-full bg-white/95 p-2 text-black opacity-0 transition group-hover:opacity-100">
+                        <HugeiconsIcon icon={PlayIcon} strokeWidth={2.5} className="size-4" />
+                      </span>
+                    </div>
+                  )}
 
                   {/* Watched checkmark badge */}
                   {status.watched ? (
@@ -231,7 +230,7 @@ export function SeriesEpisodes({ title, progressMap }: SeriesEpisodesProps) {
                 </div>
 
                 <div className="flex flex-col items-end gap-1 text-xs font-medium text-muted-foreground md:shrink-0">
-                  <span>{formatDuration(episode.durationSeconds)}</span>
+                  <span>{episode.comingSoon ? COMING_SOON_LABEL : formatDuration(episode.durationSeconds)}</span>
                   {status.inProgress && ep ? (
                     <span className="text-[10px] text-primary">
                       {Math.max(
@@ -242,11 +241,29 @@ export function SeriesEpisodes({ title, progressMap }: SeriesEpisodesProps) {
                     </span>
                   ) : null}
                 </div>
-              </Link>
+              </EpisodeRow>
             </li>
           )
         })}
       </ol>
     </section>
+  )
+}
+
+/** A link to the episode, or a plain row while it has no video. */
+function EpisodeRow({ href, children }: { href: string | null; children: React.ReactNode }) {
+  const className =
+    "group flex flex-col gap-3 rounded-xl border border-border/60 bg-card/60 p-3 transition md:flex-row md:items-center md:gap-4"
+  if (!href) {
+    return (
+      <div className={className} data-testid="episode-row">
+        {children}
+      </div>
+    )
+  }
+  return (
+    <Link href={href} className={cn(className, "hover:bg-card")} data-testid="episode-row">
+      {children}
+    </Link>
   )
 }

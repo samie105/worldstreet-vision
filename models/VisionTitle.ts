@@ -65,6 +65,11 @@ export interface IVisionTitle extends Document {
   producerId: string | null
   reviewNote: string
   licence: VisionTitleLicence
+  /** archive.org item this film was imported from. One title per item. */
+  archiveItemId?: string | null
+  /** Where the film and its licence claim can be checked by an admin. */
+  sourceUrl?: string
+  licenceUrl?: string
   pricing: IVisionTitlePricing
   rentals: IVisionTitleRentals
   /** Counted views (one per account), see lib/marketplace/views.ts. */
@@ -118,6 +123,10 @@ const VisionTitleSchema = new Schema<IVisionTitle>(
       enum: ["owned", "public-domain", "cc", "demo"],
       default: "owned",
     },
+    // No default, for the sparse unique index below (see tmdbId).
+    archiveItemId: { type: String },
+    sourceUrl: { type: String, default: "" },
+    licenceUrl: { type: String, default: "" },
     pricing: {
       mode: { type: String, enum: ["free", "paid"], default: "free" },
       priceUsdMinor: { type: Number, default: 0, min: 0 },
@@ -139,6 +148,7 @@ VisionTitleSchema.index({ title: "text", synopsis: "text", searchTerms: "text" }
 VisionTitleSchema.index({ status: 1, publishAt: 1 })
 VisionTitleSchema.index({ tmdbId: 1 }, { unique: true, sparse: true })
 VisionTitleSchema.index({ imdbId: 1 }, { unique: true, sparse: true })
+VisionTitleSchema.index({ archiveItemId: 1 }, { unique: true, sparse: true })
 
 const VisionTitle: Model<IVisionTitle> =
   (mongoose.models.VisionTitle as Model<IVisionTitle>) ??

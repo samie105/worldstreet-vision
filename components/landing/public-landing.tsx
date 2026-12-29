@@ -12,6 +12,8 @@ import {
 import { buttonVariants } from "@/components/ui/button-variants"
 import { connectDB } from "@/lib/db/mongodb"
 import { resolveVisionAppUrl } from "@/lib/site"
+import { markComingSoon } from "@/lib/catalog/availability"
+import { COMING_SOON_LABEL } from "@/lib/catalog/coming-soon"
 import { cn } from "@/lib/utils"
 import VisionTitle from "@/models/VisionTitle"
 
@@ -41,6 +43,7 @@ interface ShowcaseTitle {
   title: string
   year: number | null
   posterUrl: string
+  comingSoon: boolean
 }
 
 /**
@@ -61,16 +64,26 @@ async function listShowcaseTitles(limit = 14): Promise<ShowcaseTitle[]> {
           { producerId: { $ne: null } },
         ],
       },
-      { title: 1, releaseYear: 1, posterUrl: 1 },
+      { title: 1, releaseYear: 1, posterUrl: 1, mainAssetId: 1 },
     )
       .sort({ publishAt: -1, createdAt: -1 })
       .limit(limit)
       .lean()
-    return docs.map((d) => ({
-      id: String(d._id),
-      title: d.title,
-      year: d.releaseYear ?? null,
-      posterUrl: d.posterUrl,
+    const titles = await markComingSoon(
+      docs.map((d) => ({
+        _id: String(d._id),
+        title: d.title,
+        year: d.releaseYear ?? null,
+        posterUrl: d.posterUrl,
+        mainAssetId: d.mainAssetId ?? null,
+      })),
+    )
+    return titles.map((t) => ({
+      id: t._id,
+      title: t.title,
+      year: t.year,
+      posterUrl: t.posterUrl,
+      comingSoon: Boolean(t.comingSoon),
     }))
   } catch {
     return []
@@ -189,7 +202,9 @@ export async function PublicLanding() {
                   />
                 </div>
                 <p className="mt-2 truncate text-sm font-medium">{t.title}</p>
-                {t.year ? <p className="text-xs text-muted-foreground">{t.year}</p> : null}
+                {t.comingSoon ? (
+                  <p className="text-xs text-gold">{COMING_SOON_LABEL}</p>
+                ) : t.year ? <p className="text-xs text-muted-foreground">{t.year}</p> : null}
               </li>
             ))}
           </ul>

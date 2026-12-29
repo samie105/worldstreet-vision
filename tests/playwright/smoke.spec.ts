@@ -13,7 +13,8 @@ test("home page renders hero, top nav, and at least one rail of portrait poster 
 
   await expect(page.getByTestId("top-nav")).toBeVisible()
   await expect(page.getByTestId("hero")).toBeVisible()
-  await expect(page.getByTestId("hero-play")).toBeVisible()
+  // The lead film may not have a video yet.
+  await expect(page.getByTestId("hero-play").or(page.getByTestId("hero-coming-soon"))).toBeVisible()
 
   // Pick a rail that we know has plenty of items (skip the "Continue watching"
   // rail which only has a few entries).

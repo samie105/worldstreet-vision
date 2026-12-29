@@ -23,7 +23,7 @@ export interface PlaybackBundle {
 
 type PlayableAsset = Pick<
   CatalogAsset,
-  "_id" | "provider" | "cloudflareVideoUid" | "muxPlaybackId" | "demoPlaybackUrl" | "demoPosterUrl" | "signed"
+  "_id" | "provider" | "cloudflareVideoUid" | "muxPlaybackId" | "demoPlaybackUrl" | "demoPosterUrl" | "signed" | "unavailable"
 >
 
 export interface SignOptions {
@@ -34,8 +34,9 @@ export interface SignOptions {
   allowCountries?: string[]
 }
 
-/** True when the asset has something a player can load. */
+/** True when the asset has the real film for a player to load. */
 export function hasPlayableSource(asset: PlayableAsset): boolean {
+  if (asset.unavailable) return false
   if (asset.demoPlaybackUrl) return true
   return asset.provider === "mux" ? Boolean(asset.muxPlaybackId) : Boolean(asset.cloudflareVideoUid)
 }

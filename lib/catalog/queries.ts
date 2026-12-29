@@ -10,6 +10,7 @@ import VisionRail from "@/models/VisionRail"
 import VisionTitle from "@/models/VisionTitle"
 import VisionWatchProgress from "@/models/VisionWatchProgress"
 
+import { markComingSoon } from "./availability"
 import { isKidSafeTitle, KID_SAFE_RATING_VALUES } from "./maturity"
 import {
   serializeAsset,
@@ -83,7 +84,7 @@ export async function listTitles(options: ListTitlesOptions = {}): Promise<Catal
     .sort({ weight: -1, publishAt: -1, createdAt: -1 })
     .skip(options.skip ?? 0)
     .limit(Math.min(options.limit ?? 60, 120))
-  const titles = docs.map(serializeTitle)
+  const titles = await markComingSoon(docs.map(serializeTitle))
   // The post-filter also covers the mock fallback and any rows that slipped
   // past the `$in` (e.g. non-lowercase legacy ratings) — fail closed.
   if (titles.length > 0) return applyKidFilter(titles, kidProfile)
@@ -125,7 +126,7 @@ export async function getTitleBySlug(slug: string): Promise<CatalogTitle | null>
     return mock
   }
   const doc = await VisionTitle.findOne({ slug: slug.toLowerCase() })
-  return doc ? serializeTitle(doc) : mock
+  return doc ? (await markComingSoon([serializeTitle(doc)]))[0] : mock
 }
 
 export async function getTitleById(id: string): Promise<CatalogTitle | null> {
@@ -139,7 +140,7 @@ export async function getTitleById(id: string): Promise<CatalogTitle | null> {
     return mock
   }
   const doc = await VisionTitle.findById(id)
-  return doc ? serializeTitle(doc) : mock
+  return doc ? (await markComingSoon([serializeTitle(doc)]))[0] : mock
 }
 
 export async function getAssetById(id: string): Promise<CatalogAsset | null> {
@@ -249,7 +250,14 @@ export async function buildHomeRails(authUserId: string | null): Promise<RailWit
   // The two Top 10 rails lead the shelf order (right after the page's own
   // Continue-watching rail), ahead of every configured genre/collection rail.
   const top10Rails = await buildTop10Rails(kidMaturityFilter)
-  return applyKidFilterToRails([...top10Rails, ...built], kidProfile)
+  const allRails = [...top10Rails, ...built]
+  // One look-up for the whole page, however many rails a film appears on.
+  const unique = new Map(allRails.flatMap(({ titles }) => titles.map((title) => [title._id, title] as const)))
+  const marked = new Map((await markComingSoon([...unique.values()])).map((title) => [title._id, title]))
+  return applyKidFilterToRails(
+    allRails.map(({ rail, titles }) => ({ rail, titles: titles.map((title) => marked.get(title._id) ?? title) })),
+    kidProfile,
+  )
 }
 
 // ── Top 10 rails (derived, not stored) ──────────────────────────────────────
@@ -386,8 +394,8 @@ export async function listContinueWatching(
   ])
 
   const titleMap = new Map<string, CatalogTitle>()
-  for (const doc of titleDocs) {
-    titleMap.set(String(doc._id), serializeTitle(doc))
+  for (const title of await markComingSoon(titleDocs.map(serializeTitle))) {
+    titleMap.set(title._id, title)
   }
   for (const id of titleIds) {
     if (!titleMap.has(id)) {

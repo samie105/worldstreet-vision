@@ -17,6 +17,7 @@ import { withPartyQueryOnWatchHref } from "@/lib/watch-party/watch-url"
 import { canWatch } from "@/lib/marketplace/access"
 import { getWalletUsdBalanceMinor } from "@/lib/payments/wallet"
 import { countryName } from "@/components/marketplace/form"
+import { hasPlayableSource } from "@/lib/video/playback"
 import type { TitleAccessUi } from "@/components/marketplace/unlock-button"
 
 interface PageProps {
@@ -128,8 +129,8 @@ export default async function TitlePage({
     }
   }
 
-  const trailer = assets.find((a) => a._id === title.trailerAssetId && a.status === "ready")
-  const main = assets.find((a) => a._id === title.mainAssetId && a.status === "ready")
+  const trailer = assets.find((a) => a._id === title.trailerAssetId && a.status === "ready" && hasPlayableSource(a))
+  const main = assets.find((a) => a._id === title.mainAssetId && a.status === "ready" && hasPlayableSource(a))
 
   const resumeQS = progressSeconds > 5 ? `?t=${Math.floor(progressSeconds)}` : ""
   const partyCode = typeof invite.party === "string" ? invite.party : null
@@ -142,7 +143,8 @@ export default async function TitlePage({
 
   // Marketplace access: decides Play vs "Watch for $X" and the note under the tagline.
   let access: TitleAccessUi | null = null
-  if (viewer && title.producerId) {
+  // Nothing to unlock or rent while a film is coming soon.
+  if (viewer && title.producerId && !title.comingSoon) {
     const decision = await canWatch(title, viewer)
     if (!decision.allowed && decision.reason === "payment-required") {
       access = {
@@ -174,7 +176,7 @@ export default async function TitlePage({
   // A locked film can't be started as a watch party until the host has access.
   const watchTogetherHref = main && !locked ? `/watch/${main._id}?party=new` : null
   const rentHref =
-    title.producerId && title.status === "published" && title.rentals?.enabled && viewer?.userId !== producer?.authUserId
+    title.producerId && !title.comingSoon && title.status === "published" && title.rentals?.enabled && viewer?.userId !== producer?.authUserId
       ? `/title/${title.slug}/rent`
       : null
 

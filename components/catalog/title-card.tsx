@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation"
 
 import { cn, formatDuration } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
+import { ComingSoonChip } from "@/components/catalog/coming-soon-chip"
 import { PreviewClip } from "@/components/player/preview-clip"
+import { COMING_SOON_LABEL } from "@/lib/catalog/coming-soon"
 import type { CatalogTitle, TitleBadge } from "@/lib/catalog/types"
 
 interface TitleCardProps {
@@ -82,6 +84,7 @@ export function TitleCard({
   const art = title.posterUrl || title.backdropUrl
 
   const meta = [
+    title.comingSoon ? COMING_SOON_LABEL : null,
     title.releaseYear ? String(title.releaseYear) : null,
     title.kind === "series" ? "Series" : "Movie",
     title.kind === "movie" && title.durationSeconds > 0
@@ -142,7 +145,9 @@ export function TitleCard({
         {/* Light top-and-tail scrim so the chips stay legible on bright posters. */}
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.42)_0%,rgba(0,0,0,0)_22%,rgba(0,0,0,0)_66%,rgba(0,0,0,0.52)_100%)] opacity-90 transition-opacity duration-[480ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-70" />
 
-        {title.badge ? (
+        {title.comingSoon ? (
+          <ComingSoonChip />
+        ) : title.badge ? (
           <div className="absolute inset-x-1.5 top-1.5 flex">
             <Badge
               className={cn(

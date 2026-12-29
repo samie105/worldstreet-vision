@@ -2,6 +2,7 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { getAuthUser } from "@/lib/auth/clerk"
+import { markComingSoon } from "@/lib/catalog/availability"
 import { serializeTitle } from "@/lib/catalog/serializers"
 import { connectDB } from "@/lib/db/mongodb"
 import { Money } from "@/components/marketplace/money"
@@ -33,7 +34,7 @@ export default async function ProducerChannelPage({ params }: { params: Promise<
     VisionTitle.find({ producerId, status: "published" }).sort({ publishAt: -1, createdAt: -1 }),
     viewer ? VisionFollow.exists({ followerUserId: viewer.userId, producerId }) : null,
   ])
-  const titles = docs.map(serializeTitle)
+  const titles = await markComingSoon(docs.map(serializeTitle))
   const isSelf = viewer?.userId === producer.authUserId
 
   return (

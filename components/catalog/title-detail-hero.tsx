@@ -14,6 +14,8 @@ import {
   ArrowRight01Icon,
 } from "@hugeicons/core-free-icons"
 
+import { ComingSoonChip } from "@/components/catalog/coming-soon-chip"
+import { COMING_SOON_LABEL } from "@/lib/catalog/coming-soon"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -258,9 +260,10 @@ export function TitleDetailHero({
                   <button
                     type="button"
                     disabled
-                    className="inline-flex cursor-not-allowed items-center gap-2 rounded-full bg-white/[0.035] px-[1.1rem] py-2.5 text-sm font-normal text-white/40 backdrop-blur-lg"
+                    data-testid="title-coming-soon"
+                    className="inline-flex cursor-not-allowed items-center gap-2 rounded-full bg-white/[0.08] px-[1.1rem] py-2.5 text-sm font-normal text-white/80 backdrop-blur-lg"
                   >
-                    Coming soon
+                    {COMING_SOON_LABEL}
                   </button>
                 )}
                 {trailerHref ? (
@@ -307,9 +310,10 @@ export function TitleDetailHero({
                   <button
                     type="button"
                     disabled
-                    className="inline-flex shrink-0 cursor-not-allowed items-center gap-2 rounded-full bg-white/[0.035] px-[1.1rem] py-2.5 text-sm font-normal text-white/40 backdrop-blur-lg"
+                    data-testid="title-coming-soon"
+                    className="inline-flex shrink-0 cursor-not-allowed items-center gap-2 rounded-full bg-white/[0.08] px-[1.1rem] py-2.5 text-sm font-normal text-white/80 backdrop-blur-lg"
                   >
-                    Coming soon
+                    {COMING_SOON_LABEL}
                   </button>
                 )}
                 <TitleActionsMorePopover
@@ -564,7 +568,7 @@ function TitleHeroRelatedStrip({ related }: { related: CatalogTitle[] }) {
 }
 
 function MiniRelatedCard({ item }: { item: CatalogTitle }) {
-  const href = item.mainAssetId ? `/watch/${item.mainAssetId}` : `/title/${item.slug}`
+  const href = item.mainAssetId && !item.comingSoon ? `/watch/${item.mainAssetId}` : `/title/${item.slug}`
   const art = item.posterUrl || item.backdropUrl
   return (
     <Link
@@ -572,7 +576,7 @@ function MiniRelatedCard({ item }: { item: CatalogTitle }) {
       prefetch
       className="group flex w-[86px] shrink-0 snap-start flex-col sm:w-[100px] md:w-[118px] lg:w-[128px]"
       data-testid="title-related-card"
-      aria-label={item.title}
+      aria-label={item.comingSoon ? `${item.title} — ${COMING_SOON_LABEL}` : item.title}
     >
       <div className="relative aspect-[2/3] w-full overflow-hidden rounded-lg shadow-[0_18px_40px_-16px_rgba(0,0,0,0.75)] ring-1 ring-white/10 transition-transform duration-500 ease-out group-hover:scale-[1.035] md:rounded-xl">
         {art ? (
@@ -587,6 +591,7 @@ function MiniRelatedCard({ item }: { item: CatalogTitle }) {
         ) : (
           <div className="absolute inset-0 flex items-center justify-center text-sm text-white/35 max-md:text-[10px]">WS</div>
         )}
+        {item.comingSoon ? <ComingSoonChip /> : null}
       </div>
       {/* Poster carries the name — caption kept for assistive tech only. */}
       <span className="sr-only">{item.title}</span>

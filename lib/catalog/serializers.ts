@@ -2,6 +2,7 @@ import type { IVisionAsset } from "@/models/VisionAsset"
 import type { IVisionRail } from "@/models/VisionRail"
 import type { IVisionTitle } from "@/models/VisionTitle"
 
+import { isSampleVideo } from "./coming-soon"
 import type { CatalogAsset, CatalogRail, CatalogTitle, TitleBadge } from "./types"
 
 export function serializeTitle(doc: IVisionTitle): CatalogTitle {
@@ -43,6 +44,8 @@ export function serializeTitle(doc: IVisionTitle): CatalogTitle {
     producerId: nullable(obj.producerId),
     reviewNote: String(obj.reviewNote ?? ""),
     licence: (obj.licence ?? "owned") as CatalogTitle["licence"],
+    sourceUrl: String(obj.sourceUrl ?? ""),
+    licenceUrl: String(obj.licenceUrl ?? ""),
     pricing: serializePricing(obj.pricing),
     rentals: serializeRentals(obj.rentals),
     viewCount: num(obj.viewCount),
@@ -92,6 +95,9 @@ export function serializeAsset(doc: IVisionAsset): CatalogAsset {
     createdAt: dateString(obj.createdAt),
     updatedAt: dateString(obj.updatedAt),
     demoPlaybackUrl: obj.demoPlaybackUrl != null ? String(obj.demoPlaybackUrl) : undefined,
+    unavailable:
+      obj.demoPlaybackUrl != null &&
+      (isSampleVideo(String(obj.demoPlaybackUrl)) || obj.deadPlaybackUrl === obj.demoPlaybackUrl),
     demoPosterUrl: obj.demoPosterUrl != null ? String(obj.demoPosterUrl) : undefined,
   }
 }

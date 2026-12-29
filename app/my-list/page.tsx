@@ -4,6 +4,7 @@ import { connectDB } from "@/lib/db/mongodb"
 import { getAuthUser } from "@/lib/auth/clerk"
 import VisionTitle from "@/models/VisionTitle"
 import VisionProfile from "@/models/VisionProfile"
+import { markComingSoon } from "@/lib/catalog/availability"
 import { serializeTitle } from "@/lib/catalog/serializers"
 import { fetchProfile } from "@/lib/actions/profile"
 import { listTitles } from "@/lib/catalog/queries"
@@ -36,7 +37,9 @@ export default async function MyListPage() {
       mongoIds.length > 0
         ? await VisionTitle.find({ _id: { $in: mongoIds }, status: "published" })
         : []
-    const mongoById = new Map(fromMongo.map((doc) => [String(doc._id), serializeTitle(doc)]))
+    const mongoById = new Map(
+      (await markComingSoon(fromMongo.map(serializeTitle))).map((title) => [title._id, title]),
+    )
     const merged = new Map<string, CatalogTitle>()
     for (const id of titleIdsOrdered) {
       const fromDb = mongoById.get(id)

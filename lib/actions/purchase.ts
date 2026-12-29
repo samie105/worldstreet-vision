@@ -51,6 +51,8 @@ export async function purchaseAccess(
     const existing = await VisionEntitlement.findOne({ chargeRef }).lean()
     if (existing) return ok({ expiresAt: new Date(existing.expiresAt).toISOString(), alreadyHadAccess: true })
 
+    if (title.comingSoon) return fail("This film is coming soon to Vision, so it can't be bought yet.")
+
     let earnerUserId: string
     let commissionPct: number
     let ledgerType: "sale" | "region_sale"

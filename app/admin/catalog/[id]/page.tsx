@@ -5,6 +5,7 @@ import VisionTitle from "@/models/VisionTitle"
 import { serializeTitle } from "@/lib/catalog/serializers"
 import { TitleEditor } from "@/components/admin/title-editor"
 import { TitleAssetsManager } from "@/components/admin/title-assets-manager"
+import { TitleSourcePanel } from "@/components/admin/title-source-panel"
 import { TmdbEnrichPanel } from "@/components/admin/tmdb-enrich-panel"
 import { getAssetsForTitle } from "@/lib/catalog/queries"
 import { isTmdbConfigured } from "@/lib/tmdb/client"
@@ -34,6 +35,7 @@ export default async function AdminTitlePage({ params }: AdminTitlePageProps) {
         <h2 className="text-lg font-semibold">Edit title</h2>
         <p className="text-sm text-muted-foreground">{title.slug}</p>
       </div>
+      <TitleSourcePanel title={title} />
       <TitleEditor mode="edit" initialTitle={title} />
       <TmdbEnrichPanel title={title} sources={enrichSources} />
       <TitleAssetsManager title={title} assets={assets} />

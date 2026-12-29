@@ -30,11 +30,14 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
   if (!viewer) notFound()
 
   const asset = await getAssetById(assetId)
-  if (!asset || asset.status !== "ready" || !hasPlayableSource(asset)) {
-    notFound()
-  }
+  if (!asset) notFound()
 
   const title = asset.titleId ? await getTitleById(asset.titleId) : null
+  if (asset.status !== "ready" || !hasPlayableSource(asset)) {
+    // Old links and history land on the film's page, which says it is coming soon.
+    if (title) redirect(`/title/${title.slug}`)
+    notFound()
+  }
 
   // Kids enforcement (deep-link protection): a kids profile may only play
   // kid-safe titles — unknown/unrated content is refused too (fail closed).

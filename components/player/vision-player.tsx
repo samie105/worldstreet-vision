@@ -21,6 +21,7 @@ import {
   CheckmarkCircle02Icon,
 } from "@hugeicons/core-free-icons"
 
+import { ComingSoonChip } from "@/components/catalog/coming-soon-chip"
 import { cn, formatDuration, clamp } from "@/lib/utils"
 import type { CatalogTitle } from "@/lib/catalog/types"
 import { withPartyQueryOnWatchHref } from "@/lib/watch-party/watch-url"
@@ -664,7 +665,7 @@ function RelatedCarouselStrip({
 }
 
 function relatedTitleHref(title: CatalogTitle, partyInviteCode: string | null): string {
-  const base = title.mainAssetId ? `/watch/${title.mainAssetId}` : `/title/${title.slug}`
+  const base = title.mainAssetId && !title.comingSoon ? `/watch/${title.mainAssetId}` : `/title/${title.slug}`
   if (partyInviteCode && base.startsWith("/watch/")) {
     return withPartyQueryOnWatchHref(base, partyInviteCode)
   }
@@ -689,6 +690,7 @@ function RelatedTitleCard({ title, href }: { title: CatalogTitle; href: string }
         ) : (
           <div className="absolute inset-0 flex items-center justify-center text-[10px] text-white/45">WS</div>
         )}
+        {title.comingSoon ? <ComingSoonChip /> : null}
       </div>
       <span className="sr-only">{title.title}</span>
     </Link>

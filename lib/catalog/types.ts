@@ -21,6 +21,8 @@ export interface SeriesEpisode {
   assetId: string
   cloudflareVideoUid: string | null
   demoPlaybackUrl?: string
+  /** Set by markComingSoon: this episode has no video to watch. */
+  comingSoon?: boolean
 }
 
 export interface SeriesSeason {
@@ -72,9 +74,14 @@ export interface CatalogTitle {
   producerId?: string | null
   reviewNote?: string
   licence?: VisionTitleLicence
+  /** Imported films only: where an admin can check the film and its licence. */
+  sourceUrl?: string
+  licenceUrl?: string
   pricing?: IVisionTitlePricing
   rentals?: IVisionTitleRentals
   viewCount?: number
+  /** Set by markComingSoon: there is nothing to watch yet. */
+  comingSoon?: boolean
 }
 
 export type TitleBadge =
@@ -98,6 +105,8 @@ export interface CatalogAsset {
   muxPlaybackId?: string | null
   demoPlaybackUrl?: string
   demoPosterUrl?: string
+  /** The direct URL is a stand-in clip or a dead link, so there is no real film. */
+  unavailable?: boolean
   signed: boolean
   durationSeconds: number
   aspectRatio: string

@@ -67,6 +67,7 @@ export async function createRental(
     if (!title || title.status !== "published" || !title.producerId) {
       return fail("This film can't be rented.")
     }
+    if (title.comingSoon) return fail("This film is coming soon to Vision, so it can't be rented yet.")
     await connectDB()
     const producer = await VisionProducer.findById(title.producerId)
     if (!producer || producer.status !== "approved") return fail("This film can't be rented.")
