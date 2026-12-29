@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "WorldStreet Vision",
     short_name: "Vision",
     description:
-      "Premium streaming, watch parties, and original WorldStreet media experiences.",
+      "Watch films, unlock new releases, and host watch parties with friends.",
     start_url: "/",
     display: "standalone",
     background_color: "#171613",

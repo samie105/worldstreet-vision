@@ -24,7 +24,7 @@ export default async function LoginPage({
             Vision
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Sign in to stream originals and exclusives on Vision.
+            Sign in to watch films on Vision.
           </p>
         </div>
         <SignIn

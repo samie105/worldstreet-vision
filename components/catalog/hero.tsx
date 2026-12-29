@@ -15,7 +15,6 @@ import {
 } from "@hugeicons/core-free-icons"
 
 import { cn } from "@/lib/utils"
-import { Badge } from "@/components/ui/badge"
 import { ComingSoonChip } from "@/components/catalog/coming-soon-chip"
 import { PreviewClip } from "@/components/player/preview-clip"
 import { COMING_SOON_LABEL } from "@/lib/catalog/coming-soon"
@@ -138,9 +137,6 @@ function HeroPoster({ title, resumeSeconds = 0 }: Omit<HeroProps, "variant">) {
               transition={{ duration: 0.4, ease: "easeOut" }}
               className="flex items-center gap-2 text-xs text-white"
             >
-              <Badge variant="premium" className="border border-primary/35 bg-primary/15 text-primary">
-                WorldStreet Original
-              </Badge>
               <span className="rounded-md border border-white/35 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-white">
                 {title.maturityRating.toUpperCase()}
               </span>

@@ -5,7 +5,8 @@ import { cn } from "@/lib/utils"
 /**
  * TMDB attribution required by their API terms: logo plus the exact line
  * "This product uses the TMDB API but is not endorsed or certified by TMDB."
- * Rendered in the site footer and on every admin surface showing TMDB data.
+ * Shown on the admin screen when TMDB is the chosen source. No film on Vision
+ * uses TMDB data today; if one ever does, this has to go back in the site footer.
  */
 export function TmdbAttribution({ className }: { className?: string }) {
   return (

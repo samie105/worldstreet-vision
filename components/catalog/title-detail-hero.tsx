@@ -45,7 +45,7 @@ interface TitleDetailHeroProps {
   watchTogetherHref: string | null
   /** Marketplace: when locked, Play becomes a pay-to-watch button. */
   access?: TitleAccessUi | null
-  /** Producer channel, shown instead of "WorldStreet Original". */
+  /** Producer channel, shown above the title. */
   producer?: { name: string; slug: string } | null
   /** "Rent for a location" link when the producer allows rentals. */
   rentHref?: string | null
@@ -201,11 +201,7 @@ export function TitleDetailHero({
                         >
                           {producer.name}
                         </Link>
-                      ) : (
-                        <span className="rounded-full bg-primary/[0.12] px-2.5 py-0.5 text-[9px] font-normal uppercase tracking-[0.14em] text-primary backdrop-blur-md sm:text-[10px]">
-                          WorldStreet Original
-                        </span>
-                      )}
+                      ) : null}
                       <span className={glassPill}>{title.releaseYear}</span>
                       <span className={`${glassPill} capitalize`}>{title.kind}</span>
                       {title.kind === "series" && title.seasons?.length ? (
