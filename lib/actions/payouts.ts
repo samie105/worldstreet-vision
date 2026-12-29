@@ -6,17 +6,17 @@ import { z } from "zod"
 
 import { requireAdminUser, requireAuthUser } from "@/lib/auth/clerk"
 import { connectDB } from "@/lib/db/mongodb"
-import { PLATFORM_EARNER, releaseMaturedEarnings } from "@/lib/marketplace/ledger"
+import { cashableTypes, PLATFORM_EARNER, PRODUCER_EARNINGS, releaseMaturedEarnings } from "@/lib/marketplace/ledger"
+import { getPayoutGate } from "@/lib/marketplace/producers"
 import { actionError, fail, newRef, ok, type ActionResult } from "@/lib/marketplace/result"
 import { creditWalletUsd, walletErrorMessage } from "@/lib/payments/wallet"
 import VisionEntitlement from "@/models/VisionEntitlement"
 import VisionLedgerEntry from "@/models/VisionLedgerEntry"
 import VisionSettings from "@/models/VisionSettings"
 
-const EARNING_TYPES = ["sale", "rental_fee", "region_sale"] as const
-
 /**
- * Move everything available to the signed-in earner's WorldStreet wallet.
+ * Move everything available to the signed-in earner's WorldStreet wallet. Film
+ * earnings stay put until the channel has the followers and views to cash out.
  * Rows are claimed with a payoutRef first, so two clicks can't pay twice;
  * if the wallet refuses, the claim is released and nothing changes.
  */
@@ -25,16 +25,28 @@ export async function requestPayout(): Promise<ActionResult<{ amountMinor: numbe
     const user = await requireAuthUser()
     await connectDB()
     await releaseMaturedEarnings(user.userId)
+    const gate = await getPayoutGate(user.userId)
 
     const payoutRef = newRef("payout")
     await VisionLedgerEntry.updateMany(
-      { earnerUserId: user.userId, status: "available", payoutRef: "", type: { $in: EARNING_TYPES } },
+      { earnerUserId: user.userId, status: "available", payoutRef: "", type: { $in: cashableTypes(gate) } },
       { $set: { payoutRef } },
     )
     const claimed = await VisionLedgerEntry.find({ payoutRef }, { amountMinor: 1 }).lean()
     const amountMinor = claimed.reduce((sum, r) => sum + r.amountMinor, 0)
     if (amountMinor <= 0) {
       await VisionLedgerEntry.updateMany({ payoutRef }, { $set: { payoutRef: "" } })
+      const locked =
+        !gate.unlocked &&
+        (await VisionLedgerEntry.exists({
+          earnerUserId: user.userId,
+          status: "available",
+          type: { $in: PRODUCER_EARNINGS },
+        }))
+      if (locked) {
+        const n = gate.threshold.toLocaleString("en")
+        return fail(`Cash-out unlocks at ${n} followers and ${n} views. Your earnings are kept for you until then.`)
+      }
       return fail("Nothing is ready to pay out yet. Sales become available after the hold period.")
     }
 

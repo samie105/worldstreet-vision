@@ -6,15 +6,18 @@ import { z } from "zod"
 
 import { requireAdminUser, requireAuthUser } from "@/lib/auth/clerk"
 import { connectDB } from "@/lib/db/mongodb"
-import { refreshMonetisation, serializeProducer, type ProducerSummary } from "@/lib/marketplace/producers"
+import { refreshPayoutUnlock, requireApprovedProducer, serializeProducer, type ProducerSummary } from "@/lib/marketplace/producers"
 import { actionError, fail, ok, type ActionResult } from "@/lib/marketplace/result"
 import { slugify } from "@/lib/utils"
 import VisionFollow from "@/models/VisionFollow"
 import VisionProducer from "@/models/VisionProducer"
 
-const applySchema = z.object({
+const channelSchema = z.object({
   channelName: z.string().trim().min(2, "Channel name is too short").max(80),
   bio: z.string().trim().max(1_000).default(""),
+})
+
+const applySchema = channelSchema.extend({
   country: z
     .string()
     .trim()
@@ -24,7 +27,10 @@ const applySchema = z.object({
   acceptTerms: z.literal(true, { errorMap: () => ({ message: "Accept the producer terms" }) }),
 })
 
-/** Sign up as a producer. Re-applying after a rejection resets the review. */
+/**
+ * Open a producer channel. It works straight away; only someone an admin has
+ * already turned down goes back to an admin for review.
+ */
 export async function applyAsProducer(
   input: z.input<typeof applySchema>,
 ): Promise<ActionResult<ProducerSummary>> {
@@ -37,6 +43,8 @@ export async function applyAsProducer(
     if (existing && (existing.status === "approved" || existing.status === "suspended")) {
       return fail("You already have a producer channel.")
     }
+
+    const status = existing?.reviewedAt ? "applied" : "approved"
 
     const baseSlug = slugify(parsed.channelName) || "producer"
     let slug = existing?.slug ?? baseSlug
@@ -53,7 +61,7 @@ export async function applyAsProducer(
           country: parsed.country,
           email: user.email,
           avatarUrl: user.imageUrl,
-          status: "applied",
+          status,
           reviewNote: "",
         },
         $setOnInsert: { authUserId: user.userId, slug },
@@ -65,6 +73,27 @@ export async function applyAsProducer(
     return ok(serializeProducer(doc))
   } catch (error) {
     return actionError(error, "applyAsProducer")
+  }
+}
+
+/**
+ * Change the channel's name and description. The channel's link stays the
+ * same, so links people have already shared keep working.
+ */
+export async function updateChannel(
+  input: z.input<typeof channelSchema>,
+): Promise<ActionResult<ProducerSummary>> {
+  try {
+    const { producer } = await requireApprovedProducer()
+    const parsed = channelSchema.parse(input)
+    const doc = await VisionProducer.findByIdAndUpdate(producer._id, { $set: parsed }, { returnDocument: "after" })
+    if (!doc) return fail("Producer not found")
+    revalidatePath("/studio", "layout")
+    revalidatePath(`/producer/${doc.slug}`)
+    revalidatePath("/title/[slug]", "page")
+    return ok(serializeProducer(doc))
+  } catch (error) {
+    return actionError(error, "updateChannel")
   }
 }
 
@@ -105,7 +134,7 @@ export async function reviewProducer(
   }
 }
 
-/** Follow or unfollow a producer. Keeps followerCount in step and may unlock monetisation. */
+/** Follow or unfollow a producer. Keeps followerCount in step and may unlock cash-out. */
 export async function setFollowing(
   producerId: string,
   follow: boolean,
@@ -133,7 +162,7 @@ export async function setFollowing(
     const updated = delta
       ? await VisionProducer.findByIdAndUpdate(producerId, { $inc: { followerCount: delta } }, { returnDocument: "after" })
       : await VisionProducer.findById(producerId)
-    if (delta > 0) await refreshMonetisation(producerId)
+    if (delta > 0) await refreshPayoutUnlock(producerId)
     revalidatePath(`/producer/${producer.slug}`)
     return ok({ following: follow, followerCount: Math.max(0, updated?.followerCount ?? 0) })
   } catch (error) {

@@ -32,12 +32,15 @@ export default async function ProducerApplyPage() {
 
       <ol className="mb-8 grid gap-3 sm:grid-cols-3">
         {[
-          ["1. Apply", "Tell us about your channel. We review every producer."],
+          ["1. Open a channel", "Pick a name and say what you make. You can start straight away."],
           [
-            "2. Grow",
-            `Publish free films until you reach ${settings.monetiseThreshold.toLocaleString()} followers or ${settings.monetiseThreshold.toLocaleString()} views.`,
+            "2. Upload and price",
+            "Add your films, set a price on each, or rent them out by location. We check each film before it goes live.",
           ],
-          ["3. Earn", "Set a price per film, rent films out by location, and cash out to your wallet."],
+          [
+            "3. Get paid",
+            `Earnings build up from your first sale. Cash out once you have ${settings.monetiseThreshold.toLocaleString("en")} followers and ${settings.monetiseThreshold.toLocaleString("en")} views.`,
+          ],
         ].map(([title, body]) => (
           <li key={title} className="rounded-xl border border-border/60 bg-card p-4">
             <p className="text-sm font-semibold">{title}</p>

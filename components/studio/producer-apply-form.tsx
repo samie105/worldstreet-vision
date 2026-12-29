@@ -18,12 +18,14 @@ export function ProducerApplyForm({ producer }: { producer: ProducerSummary | nu
   const [accept, setAccept] = React.useState(false)
   const [pending, startTransition] = React.useTransition()
   const [error, setError] = React.useState<string | null>(null)
-  const [editing, setEditing] = React.useState(!producer || producer.status === "rejected")
+  // Someone an admin turned down before waits for a second look; everyone else starts at once.
+  const waiting = producer?.status === "applied" && Boolean(producer.reviewedAt)
+  const [editing, setEditing] = React.useState(!waiting && producer?.status !== "suspended")
 
   if (producer && !editing) {
     return (
       <Panel title={producer.channelName} description="Your producer application">
-        {producer.status === "applied" ? (
+        {waiting ? (
           <Notice>We&apos;re reviewing your application. You&apos;ll get Studio access as soon as it&apos;s approved.</Notice>
         ) : producer.status === "suspended" ? (
           <Notice tone="error">
@@ -31,7 +33,7 @@ export function ProducerApplyForm({ producer }: { producer: ProducerSummary | nu
             sort it out.
           </Notice>
         ) : null}
-        {producer.status === "applied" ? (
+        {waiting ? (
           <Button variant="outline" className="mt-4" onClick={() => setEditing(true)}>
             Edit application
           </Button>
@@ -53,11 +55,11 @@ export function ProducerApplyForm({ producer }: { producer: ProducerSummary | nu
 
   return (
     <Panel
-      title={producer?.status === "rejected" ? "Apply again" : "Apply to become a producer"}
+      title={producer?.status === "rejected" ? "Apply again" : "Open your channel"}
       description={
         producer?.status === "rejected" && producer.reviewNote
           ? `Last time we said: ${producer.reviewNote}`
-          : "This is the name and description viewers see on your channel page."
+          : "This is the name and description viewers see. You can change them later."
       }
     >
       <form onSubmit={submit} className="flex flex-col gap-4" data-testid="producer-apply-form">
@@ -92,9 +94,9 @@ export function ProducerApplyForm({ producer }: { producer: ProducerSummary | nu
         {error ? <Notice tone="error">{error}</Notice> : null}
         <div className="flex gap-2">
           <Button type="submit" disabled={pending || !channelName.trim() || !accept}>
-            {pending ? "Sending…" : "Send application"}
+            {pending ? "Saving…" : producer?.reviewedAt ? "Send application" : "Open my channel"}
           </Button>
-          {producer ? (
+          {waiting ? (
             <Button type="button" variant="ghost" onClick={() => setEditing(false)}>
               Cancel
             </Button>

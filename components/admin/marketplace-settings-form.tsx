@@ -13,7 +13,7 @@ const RATE_HINT = "Shown small beside dollar prices to viewers in that country. 
 
 const FIELDS: { key: keyof MarketplaceSettings; label: string; hint: string; min: number; max: number; step?: string }[] = [
   { key: "commissionPct", label: "Vision fee (%)", hint: "Kept from every sale and rental. Producers get the rest.", min: 0, max: 100 },
-  { key: "monetiseThreshold", label: "Unlock paid films at", hint: "Followers OR views, whichever a producer reaches first.", min: 0, max: 1_000_000 },
+  { key: "monetiseThreshold", label: "Unlock cash-out at", hint: "A producer needs this many followers AND this many views.", min: 0, max: 1_000_000 },
   { key: "defaultAccessHours", label: "Default watch window (hours)", hint: "Used when a producer doesn't set one.", min: 1, max: 720 },
   { key: "payoutHoldDays", label: "Payout hold (days)", hint: "How long a sale stays pending, so refunds stay possible.", min: 0, max: 90 },
   { key: "viewThresholdSeconds", label: "Seconds that count as a view", hint: "Or a quarter of the film, if that's shorter.", min: 1, max: 3600 },

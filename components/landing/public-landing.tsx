@@ -219,7 +219,7 @@ export async function PublicLanding() {
             <a href={signInHref()} className="text-foreground underline-offset-2 hover:underline">
               Sign in
             </a>{" "}
-            and open Producer Studio to apply.
+            and open Producer Studio to start.
           </p>
         </div>
       </footer>

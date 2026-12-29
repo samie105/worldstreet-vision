@@ -77,7 +77,7 @@ export async function canWatch(
   await connectDB()
   const producer =
     producerId && mongoose.isValidObjectId(producerId)
-      ? await VisionProducer.findById(producerId, { authUserId: 1, monetisedAt: 1, status: 1 }).lean()
+      ? await VisionProducer.findById(producerId, { authUserId: 1, status: 1 }).lean()
       : null
   if (producer && producer.authUserId === viewer.userId) return { allowed: true, grant: "owner" }
   if (producerId && (!producer || producer.status !== "approved")) {
@@ -139,9 +139,8 @@ export async function canWatch(
     }
   }
 
-  // The producer's own price — only once they have unlocked monetisation.
-  const paid =
-    pricing.mode === "paid" && pricing.priceUsdMinor > 0 && Boolean(producer?.monetisedAt)
+  // The producer's own price.
+  const paid = Boolean(producer) && pricing.mode === "paid" && pricing.priceUsdMinor > 0
   if (!paid) return { allowed: true, grant: producerId ? "free" : "house" }
 
   const ent = await VisionEntitlement.findOne({

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache"
 import { headers } from "next/headers"
 import { z } from "zod"
 
+import { imageUrlSchema } from "@/lib/images/shared"
 import { ForbiddenError, requireAdminUser, requireAuthUser, type VisionAuthUser } from "@/lib/auth/clerk"
 import VisionProducer from "@/models/VisionProducer"
 import { connectDB } from "@/lib/db/mongodb"
@@ -31,8 +32,8 @@ const titleInputSchema = z.object({
   maturityRating: z.enum(["g", "pg", "pg13", "r"]).optional(),
   status: z.enum(["draft", "scheduled", "published", "archived", "pending_review", "rejected"]).optional(),
   publishAt: z.string().nullable().optional(),
-  posterUrl: z.string().url().optional().or(z.literal("")),
-  backdropUrl: z.string().url().optional().or(z.literal("")),
+  posterUrl: imageUrlSchema.optional(),
+  backdropUrl: imageUrlSchema.optional(),
   collectionSlug: z.string().nullable().optional(),
   weight: z.number().int().optional(),
 })

@@ -14,6 +14,8 @@ const isPublicRoute = createRouteMatcher([
   "/invite/(.*)",
   // Venue screenings: the code in the URL is the credential (checked on the page).
   "/screen/(.*)",
+  // Uploaded posters, also shown on the public homepage.
+  "/api/images/(.*)",
 ])
 
 const isProtectedApi = createRouteMatcher([

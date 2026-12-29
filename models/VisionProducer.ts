@@ -3,8 +3,8 @@ import mongoose, { Schema, type Document, type Model } from "mongoose"
 export type VisionProducerStatus = "applied" | "approved" | "rejected" | "suspended"
 
 /**
- * A producer channel. One per Clerk account. Producers submit films; an admin
- * approves the producer first, then each film. Payouts go to the same Clerk
+ * A producer channel. One per Clerk account, open as soon as someone joins. An
+ * admin approves each film, and can suspend a channel. Payouts go to the same Clerk
  * id's central WorldStreet wallet, so no bank details are stored here.
  */
 export interface IVisionProducer extends Document {
@@ -21,8 +21,8 @@ export interface IVisionProducer extends Document {
   reviewedAt: Date | null
   followerCount: number
   totalViews: number
-  /** Set the first time followers or views reach the unlock threshold. Never unset. */
-  monetisedAt: Date | null
+  /** Set the first time followers AND views both reach the threshold. Never unset. */
+  payoutsUnlockedAt: Date | null
   /** Overrides the platform commission (percent kept by Vision) for this producer. */
   customCommissionPct: number | null
   createdAt: Date
@@ -49,7 +49,7 @@ const VisionProducerSchema = new Schema<IVisionProducer>(
     reviewedAt: { type: Date, default: null },
     followerCount: { type: Number, default: 0 },
     totalViews: { type: Number, default: 0 },
-    monetisedAt: { type: Date, default: null },
+    payoutsUnlockedAt: { type: Date, default: null },
     customCommissionPct: { type: Number, default: null, min: 0, max: 100 },
   },
   { timestamps: true, collection: "vision_producers" },

@@ -2,6 +2,7 @@
 
 import {
   DashboardSquare01Icon,
+  Edit02Icon,
   Film01Icon,
   MapsLocation01Icon,
   Money03Icon,
@@ -34,7 +35,10 @@ export function StudioShell({
     },
     {
       group: "Audience",
-      items: [{ label: "Your channel", href: `/producer/${channelSlug}`, icon: UserGroupIcon }],
+      items: [
+        { label: "Your channel", href: `/producer/${channelSlug}`, icon: UserGroupIcon },
+        { label: "Edit channel", href: "/studio/channel", icon: Edit02Icon },
+      ],
     },
   ]
   return (

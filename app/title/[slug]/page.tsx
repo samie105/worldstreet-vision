@@ -13,6 +13,7 @@ import { SeriesEpisodes } from "@/components/catalog/series-episodes"
 import { connectDB } from "@/lib/db/mongodb"
 import VisionWatchProgress from "@/models/VisionWatchProgress"
 import VisionProducer from "@/models/VisionProducer"
+import { withPartyQueryOnWatchHref } from "@/lib/watch-party/watch-url"
 import { canWatch } from "@/lib/marketplace/access"
 import { getWalletUsdBalanceMinor } from "@/lib/payments/wallet"
 import { countryName } from "@/components/marketplace/form"
@@ -39,8 +40,11 @@ export async function generateMetadata({ params }: PageProps) {
   }
 }
 
-export default async function TitlePage({ params }: PageProps) {
-  const { slug } = await params
+export default async function TitlePage({
+  params,
+  searchParams,
+}: PageProps & { searchParams: Promise<{ party?: string; token?: string }> }) {
+  const [{ slug }, invite] = await Promise.all([params, searchParams])
   const baseTitle = await getTitleBySlug(slug)
   if (!baseTitle) notFound()
   const mockTitle = getMockTitleBySlug(slug)
@@ -128,7 +132,12 @@ export default async function TitlePage({ params }: PageProps) {
   const main = assets.find((a) => a._id === title.mainAssetId && a.status === "ready")
 
   const resumeQS = progressSeconds > 5 ? `?t=${Math.floor(progressSeconds)}` : ""
-  const mainHref = main ? `/watch/${main._id}${resumeQS}` : null
+  const partyCode = typeof invite.party === "string" ? invite.party : null
+  const mainHref = !main
+    ? null
+    : partyCode
+      ? withPartyQueryOnWatchHref(`/watch/${main._id}`, partyCode, typeof invite.token === "string" ? invite.token : null)
+      : `/watch/${main._id}${resumeQS}`
   const trailerHref = trailer ? `/watch/${trailer._id}` : null
 
   // Marketplace access: decides Play vs "Watch for $X" and the note under the tagline.
@@ -142,9 +151,10 @@ export default async function TitlePage({ params }: PageProps) {
         titleId: title._id,
         playHref: mainHref,
         walletBalanceMinor: await getWalletUsdBalanceMinor(viewer.userId).catch(() => null),
-        note:
-          decision.offer.kind === "region" && decision.offer.sellerName
-            ? `Showing in your area through ${decision.offer.sellerName}`
+        note: partyCode
+          ? "You're invited to watch this together. Unlock it to join."
+          : decision.offer.kind === "region" && decision.offer.sellerName
+              ? `Showing in your area through ${decision.offer.sellerName}`
             : undefined,
       }
     } else if (decision.allowed) {

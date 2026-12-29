@@ -18,7 +18,9 @@ export interface ProducerSummary {
   reviewNote: string
   followerCount: number
   totalViews: number
-  monetisedAt: string | null
+  payoutsUnlockedAt: string | null
+  /** Set once an admin has made a decision on this channel. */
+  reviewedAt: string | null
   customCommissionPct: number | null
   createdAt: string
 }
@@ -36,7 +38,8 @@ export function serializeProducer(doc: IVisionProducer): ProducerSummary {
     reviewNote: doc.reviewNote ?? "",
     followerCount: doc.followerCount ?? 0,
     totalViews: doc.totalViews ?? 0,
-    monetisedAt: doc.monetisedAt ? new Date(doc.monetisedAt).toISOString() : null,
+    payoutsUnlockedAt: doc.payoutsUnlockedAt ? new Date(doc.payoutsUnlockedAt).toISOString() : null,
+    reviewedAt: doc.reviewedAt ? new Date(doc.reviewedAt).toISOString() : null,
     customCommissionPct: doc.customCommissionPct ?? null,
     createdAt: new Date(doc.createdAt ?? Date.now()).toISOString(),
   }
@@ -66,26 +69,45 @@ export async function commissionFor(producer: Pick<IVisionProducer, "customCommi
 }
 
 /**
- * Stamp `monetisedAt` once followers OR views reach the threshold. It is
- * never cleared: losing followers later doesn't take earnings away.
+ * Stamp `payoutsUnlockedAt` once followers AND views both reach the threshold.
+ * It is never cleared: losing followers later doesn't lock earnings again.
  */
-export async function refreshMonetisation(producerId: string): Promise<boolean> {
+export async function refreshPayoutUnlock(producerId: string): Promise<boolean> {
   await connectDB()
   const settings = await getMarketplaceSettings()
   const res = await VisionProducer.updateOne(
     {
       _id: producerId,
-      monetisedAt: null,
-      $or: [
-        { followerCount: { $gte: settings.monetiseThreshold } },
-        { totalViews: { $gte: settings.monetiseThreshold } },
-      ],
+      payoutsUnlockedAt: null,
+      followerCount: { $gte: settings.monetiseThreshold },
+      totalViews: { $gte: settings.monetiseThreshold },
     },
-    { $set: { monetisedAt: new Date() } },
+    { $set: { payoutsUnlockedAt: new Date() } },
   )
   return res.modifiedCount > 0
 }
 
-export function isMonetised(producer: Pick<IVisionProducer, "monetisedAt"> | null): boolean {
-  return Boolean(producer?.monetisedAt)
+export interface PayoutGate {
+  unlocked: boolean
+  /** Followers and views each need to reach this. */
+  threshold: number
+  followers: number
+  views: number
+}
+
+/**
+ * Whether this user may cash out what their films earned. Anyone can charge
+ * from day one; the money waits here until the channel has the reach.
+ */
+export async function getPayoutGate(userId: string): Promise<PayoutGate> {
+  const [producer, settings] = await Promise.all([getProducerForUser(userId), getMarketplaceSettings()])
+  const unlocked = producer
+    ? Boolean(producer.payoutsUnlockedAt) || (await refreshPayoutUnlock(String(producer._id)))
+    : false
+  return {
+    unlocked,
+    threshold: settings.monetiseThreshold,
+    followers: producer?.followerCount ?? 0,
+    views: producer?.totalViews ?? 0,
+  }
 }

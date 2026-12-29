@@ -3,7 +3,7 @@ import mongoose from "mongoose"
 
 import { getAuthUser } from "@/lib/auth/clerk"
 import { getAssetsForTitle, getTitleById } from "@/lib/catalog/queries"
-import { commissionFor, getProducerForUser, isMonetised } from "@/lib/marketplace/producers"
+import { commissionFor, getProducerForUser } from "@/lib/marketplace/producers"
 import { getMarketplaceSettings } from "@/lib/marketplace/settings"
 import { Panel } from "@/components/marketplace/form"
 import { TitleAssetsManager } from "@/components/admin/title-assets-manager"
@@ -42,7 +42,7 @@ export default async function StudioTitlePage({ params }: { params: Promise<{ id
         : trailer
           ? "Film + trailer"
           : "Film ready"
-  const paid = title.pricing?.mode === "paid" && isMonetised(producer)
+  const paid = title.pricing?.mode === "paid"
   const pricingStatus = [
     paid ? formatUsd(title.pricing?.priceUsdMinor ?? 0) : "Free",
     title.rentals?.enabled ? "rentals on" : null,
@@ -83,7 +83,7 @@ export default async function StudioTitlePage({ params }: { params: Promise<{ id
             content: (
               <StudioPricingForm
                 title={title}
-                monetised={isMonetised(producer)}
+                payoutsUnlocked={Boolean(producer.payoutsUnlockedAt)}
                 threshold={settings.monetiseThreshold}
                 commissionPct={commissionPct}
                 defaultAccessHours={settings.defaultAccessHours}

@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { notFound } from "next/navigation"
 
 import { getAuthUser } from "@/lib/auth/clerk"
@@ -8,6 +9,7 @@ import { countryName } from "@/components/marketplace/form"
 import VisionFollow from "@/models/VisionFollow"
 import VisionProducer from "@/models/VisionProducer"
 import VisionTitle from "@/models/VisionTitle"
+import { buttonVariants } from "@/components/ui/button-variants"
 import { TitleCard } from "@/components/catalog/title-card"
 import { FollowButton } from "@/components/marketplace/follow-button"
 
@@ -51,9 +53,16 @@ export default async function ProducerChannelPage({ params }: { params: Promise<
         {!isSelf && viewer ? (
           <FollowButton producerId={producerId} initialFollowing={Boolean(following)} initialCount={producer.followerCount} />
         ) : (
-          <p className="text-sm text-muted-foreground tabular-nums">
-            {producer.followerCount.toLocaleString()} follower{producer.followerCount === 1 ? "" : "s"}
-          </p>
+          <div className="flex items-center gap-3">
+            <p className="text-sm text-muted-foreground tabular-nums">
+              {producer.followerCount.toLocaleString()} follower{producer.followerCount === 1 ? "" : "s"}
+            </p>
+            {isSelf ? (
+              <Link href="/studio/channel" className={buttonVariants({ variant: "outline", size: "sm" })}>
+                Edit channel
+              </Link>
+            ) : null}
+          </div>
         )}
       </header>
 
@@ -65,7 +74,7 @@ export default async function ProducerChannelPage({ params }: { params: Promise<
             <li key={t._id} className="flex flex-col gap-1.5">
               <TitleCard title={t} />
               <p className="px-0.5 text-xs text-muted-foreground">
-                {t.pricing?.mode === "paid" && producer.monetisedAt ? <Money usdMinor={t.pricing.priceUsdMinor} /> : "Free"}
+                {t.pricing?.mode === "paid" ? <Money usdMinor={t.pricing.priceUsdMinor} /> : "Free"}
               </p>
             </li>
           ))}

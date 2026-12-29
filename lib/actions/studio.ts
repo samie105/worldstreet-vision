@@ -8,9 +8,10 @@ import { ForbiddenError, requireAdminUser } from "@/lib/auth/clerk"
 import { serializeTitle } from "@/lib/catalog/serializers"
 import type { CatalogTitle } from "@/lib/catalog/types"
 import { connectDB } from "@/lib/db/mongodb"
-import { isMonetised, requireApprovedProducer } from "@/lib/marketplace/producers"
+import { requireApprovedProducer } from "@/lib/marketplace/producers"
 import { formatUsd } from "@/lib/marketplace/money"
 import { actionError, fail, ok, type ActionResult } from "@/lib/marketplace/result"
+import { imageUrlSchema } from "@/lib/images/shared"
 import { slugify } from "@/lib/utils"
 import VisionAsset from "@/models/VisionAsset"
 import VisionTitle from "@/models/VisionTitle"
@@ -26,8 +27,8 @@ const detailsSchema = z.object({
   director: z.string().trim().max(160).default(""),
   releaseYear: z.number().int().min(1888).max(2100),
   maturityRating: z.enum(["g", "pg", "pg13", "r"]),
-  posterUrl: z.string().url().or(z.literal("")).default(""),
-  backdropUrl: z.string().url().or(z.literal("")).default(""),
+  posterUrl: imageUrlSchema.default(""),
+  backdropUrl: imageUrlSchema.default(""),
 })
 
 const pricingSchema = z.object({
@@ -106,7 +107,7 @@ export async function updateStudioTitle(
   },
 ): Promise<ActionResult<CatalogTitle>> {
   try {
-    const { producer, title } = await ownTitle(id)
+    const { title } = await ownTitle(id)
     const set: Record<string, unknown> = {}
     let needsReview = false
 
@@ -117,13 +118,8 @@ export async function updateStudioTitle(
     }
     if (input.pricing) {
       const p = pricingSchema.parse(input.pricing)
-      if (p.mode === "paid") {
-        if (!isMonetised(producer)) {
-          return fail("Paid pricing unlocks at 500 followers or 500 views. Until then your films are free.")
-        }
-        if (p.priceUsdMinor < 50) {
-          return fail(`The lowest price is ${formatUsd(50)}.`)
-        }
+      if (p.mode === "paid" && p.priceUsdMinor < 50) {
+        return fail(`The lowest price is ${formatUsd(50)}.`)
       }
       set.pricing = p.mode === "free" ? { ...p, priceUsdMinor: 0 } : p
     }

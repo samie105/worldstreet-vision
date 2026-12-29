@@ -855,6 +855,15 @@ export function WatchPartyPanel({
 
       {header}
 
+      {realtimeStatus === "failed" || realtimeStatus === "suspended" ? (
+        <p
+          role="alert"
+          className="shrink-0 border-b border-destructive/40 bg-destructive/10 px-4 py-2 text-xs text-destructive"
+        >
+          Watch Together can&apos;t connect right now, so chat and syncing are off. You can keep watching on your own.
+        </p>
+      ) : null}
+
       {/* Who's here — Ably presence, always visible above the chat. */}
       <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-2.5">

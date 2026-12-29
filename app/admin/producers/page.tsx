@@ -20,7 +20,7 @@ export default async function AdminProducersPage() {
   return (
     <Panel
       title="Producers"
-      description={`New applications first. Approved producers can upload films; they can charge once they reach ${settings.monetiseThreshold} followers or views.`}
+      description={`Anyone can open a channel, upload and charge straight away. They can cash out at ${settings.monetiseThreshold} followers and ${settings.monetiseThreshold} views. People you turned down come back here to be approved.`}
     >
       <ProducerReviewList producers={producers} defaultCommissionPct={settings.commissionPct} />
     </Panel>

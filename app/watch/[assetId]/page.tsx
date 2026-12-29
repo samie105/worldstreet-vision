@@ -45,7 +45,15 @@ export default async function WatchPage({ params, searchParams }: WatchPageProps
   // Trailers stay free so a locked film can still be previewed.
   const access = asset.kind === "trailer" ? null : await canWatch(title, viewer)
   if (access && !access.allowed) {
-    if (title) redirect(`/title/${title.slug}?unlock=1`)
+    if (title) {
+      // Someone invited to a paid film keeps their invite, so paying takes them into the party.
+      const unlockHref = `/title/${title.slug}?unlock=1`
+      redirect(
+        query.party && query.party !== "new"
+          ? withPartyQueryOnWatchHref(unlockHref, query.party, query.token)
+          : unlockHref,
+      )
+    }
     notFound()
   }
 

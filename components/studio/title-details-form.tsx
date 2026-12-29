@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Field, Notice, Select, Textarea } from "@/components/marketplace/form"
+import { ImageUpload } from "@/components/studio/image-upload"
 import { createStudioTitle, updateStudioTitle } from "@/lib/actions/studio"
 import type { CatalogTitle } from "@/lib/catalog/types"
 
@@ -35,6 +36,8 @@ export function StudioTitleDetailsForm({ title }: { title?: CatalogTitle }) {
     backdropUrl: title?.backdropUrl ?? "",
   })
   const [pending, startTransition] = React.useTransition()
+  const [uploading, setUploading] = React.useState(0)
+  const onBusyChange = (busy: boolean) => setUploading((n) => n + (busy ? 1 : -1))
   const [message, setMessage] = React.useState<{ tone: "error" | "success"; text: string } | null>(null)
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }))
 
@@ -134,19 +137,31 @@ export function StudioTitleDetailsForm({ title }: { title?: CatalogTitle }) {
           <option value="r">R — adults</option>
         </Select>
       </Field>
-      <Field label="Poster image URL" htmlFor="t-poster" hint="Portrait, 2:3. Required before you submit.">
-        <Input id="t-poster" type="url" value={form.posterUrl} onChange={(e) => set("posterUrl", e.target.value)} placeholder="https://…" />
-      </Field>
-      <Field label="Backdrop image URL" htmlFor="t-backdrop" hint="Wide, 16:9. Optional.">
-        <Input id="t-backdrop" type="url" value={form.backdropUrl} onChange={(e) => set("backdropUrl", e.target.value)} placeholder="https://…" />
-      </Field>
+      <ImageUpload
+        id="t-poster"
+        label="Poster"
+        hint="Portrait, 2:3. Required before you submit."
+        shape="poster"
+        value={form.posterUrl}
+        onChange={(url) => set("posterUrl", url)}
+        onBusyChange={onBusyChange}
+      />
+      <ImageUpload
+        id="t-backdrop"
+        label="Backdrop"
+        hint="Wide, 16:9. Optional."
+        shape="backdrop"
+        value={form.backdropUrl}
+        onChange={(url) => set("backdropUrl", url)}
+        onBusyChange={onBusyChange}
+      />
       {message ? (
         <div className="md:col-span-2">
           <Notice tone={message.tone}>{message.text}</Notice>
         </div>
       ) : null}
       <div className="md:col-span-2">
-        <Button type="submit" disabled={pending || !form.title.trim()}>
+        <Button type="submit" disabled={pending || uploading > 0 || !form.title.trim()}>
           {pending ? "Saving…" : title ? "Save details" : "Create film"}
         </Button>
       </div>

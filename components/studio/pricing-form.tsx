@@ -13,19 +13,19 @@ import { Money, UsdInput } from "@/components/marketplace/money"
 
 export function StudioPricingForm({
   title,
-  monetised,
+  payoutsUnlocked,
   threshold,
   commissionPct,
   defaultAccessHours,
 }: {
   title: CatalogTitle
-  monetised: boolean
+  payoutsUnlocked: boolean
   threshold: number
   commissionPct: number
   defaultAccessHours: number
 }) {
   const router = useRouter()
-  const [mode, setMode] = React.useState<"free" | "paid">(monetised ? (title.pricing?.mode ?? "free") : "free")
+  const [mode, setMode] = React.useState<"free" | "paid">(title.pricing?.mode ?? "free")
   // Fields hold dollars ("2.50"); amounts are stored and charged in USD cents.
   const [price, setPrice] = React.useState(() => usdMinorToInput(title.pricing?.priceUsdMinor))
   const [hours, setHours] = React.useState(String(title.pricing?.accessHours || defaultAccessHours))
@@ -72,11 +72,11 @@ export function StudioPricingForm({
         title="Price to watch"
         description={`Viewers pay from their WorldStreet wallet. You keep ${100 - commissionPct}%, Vision keeps ${commissionPct}%.`}
       >
-        {!monetised ? (
+        {!payoutsUnlocked ? (
           <div className="mb-4">
             <Notice>
-              Paid pricing unlocks when your channel reaches {threshold.toLocaleString()} followers or{" "}
-              {threshold.toLocaleString()} views. Until then this film is free to watch, which helps you grow.
+              You can charge from your first film. Earnings are kept for you, and you can cash them out once your
+              channel has {threshold.toLocaleString("en")} followers and {threshold.toLocaleString("en")} views.
             </Notice>
           </div>
         ) : null}
@@ -87,9 +87,8 @@ export function StudioPricingForm({
               type="button"
               role="radio"
               aria-checked={mode === m}
-              disabled={m === "paid" && !monetised}
               onClick={() => setMode(m)}
-              className={`rounded-full px-4 py-1.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+              className={`rounded-full px-4 py-1.5 text-sm transition-colors ${
                 mode === m ? "bg-foreground text-background" : "bg-accent text-foreground/80"
               }`}
             >
