@@ -64,8 +64,8 @@ export default async function TitlePage({
   // pages for non-kid-safe titles.
   if (activeProfile?.isKid && !isKidSafeTitle(title)) redirect("/")
 
-  // Marketplace: unpublished producer films are only visible to their
-  // producer and admins; everyone else gets a 404.
+  // Unpublished and removed films are only visible to admins and, for producer
+  // films, their producer; everyone else gets a 404.
   let producer: { name: string; slug: string; authUserId: string; status: string } | null = null
   if (title.producerId) {
     try {
@@ -82,7 +82,7 @@ export default async function TitlePage({
     }
   }
   const isOwnerOrAdmin = viewer?.role === "admin" || (producer && viewer?.userId === producer.authUserId)
-  if (title.status !== "published" && title.producerId && !isOwnerOrAdmin) notFound()
+  if (title.status !== "published" && !isOwnerOrAdmin) notFound()
 
   let progressSeconds = 0
   // Per-episode progress for series \u2014 lets the episode list render Continue

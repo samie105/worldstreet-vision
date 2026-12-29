@@ -74,6 +74,11 @@ export async function canWatch(
 
   if (viewer.role === "admin") return { allowed: true, grant: "admin" }
 
+  // Vision's own films stop playing once they are taken down.
+  if (!producerId && title.status !== "published") {
+    return { allowed: false, reason: "not-available", message: "This film isn't available right now." }
+  }
+
   await connectDB()
   const producer =
     producerId && mongoose.isValidObjectId(producerId)

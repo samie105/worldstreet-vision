@@ -406,7 +406,13 @@ export async function listContinueWatching(
   const mongoAssetIds = assetIds.filter((id) => safeObjectId(id))
 
   const [titleDocs, assetDocs] = await Promise.all([
-    mongoTitleIds.length > 0 ? VisionTitle.find({ _id: { $in: mongoTitleIds } }) : [],
+    // Vision's own films drop out once taken down; a producer's film stays for people who bought it.
+    mongoTitleIds.length > 0
+      ? VisionTitle.find({
+          _id: { $in: mongoTitleIds },
+          $or: [{ status: "published" }, { producerId: { $nin: [null, ""] } }],
+        })
+      : [],
     mongoAssetIds.length > 0 ? VisionAsset.find({ _id: { $in: mongoAssetIds } }) : [],
   ])
 
