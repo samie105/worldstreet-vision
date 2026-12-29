@@ -15,7 +15,7 @@
     "typecheck": "tsc --noEmit",
     "wallet:token": "node scripts/gen-wallet-service-token.mjs",
     "wallet:check": "node scripts/check-wallet-token.mjs",
-    "test:unit": "node --experimental-strip-types --test tests/unit/archive-rules.test.mjs tests/unit/coming-soon.test.mjs",
+    "test:unit": "node --experimental-strip-types --test tests/unit/archive-rules.test.mjs tests/unit/coming-soon.test.mjs tests/unit/header-mix.test.mjs",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:visual": "playwright test tests/playwright/visual-audit.spec.ts",

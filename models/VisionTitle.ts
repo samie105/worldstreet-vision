@@ -70,6 +70,8 @@ export interface IVisionTitle extends Document {
   /** Where the film and its licence claim can be checked by an admin. */
   sourceUrl?: string
   licenceUrl?: string
+  /** Who made the film. Creative Commons licences ask for this to be shown. */
+  credit?: string
   pricing: IVisionTitlePricing
   rentals: IVisionTitleRentals
   /** Counted views (one per account), see lib/marketplace/views.ts. */
@@ -127,6 +129,7 @@ const VisionTitleSchema = new Schema<IVisionTitle>(
     archiveItemId: { type: String },
     sourceUrl: { type: String, default: "" },
     licenceUrl: { type: String, default: "" },
+    credit: { type: String, default: "" },
     pricing: {
       mode: { type: String, enum: ["free", "paid"], default: "free" },
       priceUsdMinor: { type: Number, default: 0, min: 0 },

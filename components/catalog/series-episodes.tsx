@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from "motion/react"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { PlayIcon, ArrowDown01Icon, Tick02Icon } from "@hugeicons/core-free-icons"
 
-import { COMING_SOON_LABEL } from "@/lib/catalog/coming-soon"
+import { COMING_SOON_SHORT } from "@/lib/catalog/coming-soon"
 import { cn, formatDuration } from "@/lib/utils"
 import type { CatalogTitle } from "@/lib/catalog/types"
 
@@ -230,7 +230,7 @@ export function SeriesEpisodes({ title, progressMap }: SeriesEpisodesProps) {
                 </div>
 
                 <div className="flex flex-col items-end gap-1 text-xs font-medium text-muted-foreground md:shrink-0">
-                  <span>{episode.comingSoon ? COMING_SOON_LABEL : formatDuration(episode.durationSeconds)}</span>
+                  <span>{episode.comingSoon ? COMING_SOON_SHORT : formatDuration(episode.durationSeconds)}</span>
                   {status.inProgress && ep ? (
                     <span className="text-[10px] text-primary">
                       {Math.max(

@@ -46,6 +46,7 @@ export function serializeTitle(doc: IVisionTitle): CatalogTitle {
     licence: (obj.licence ?? "owned") as CatalogTitle["licence"],
     sourceUrl: String(obj.sourceUrl ?? ""),
     licenceUrl: String(obj.licenceUrl ?? ""),
+    credit: String(obj.credit ?? ""),
     pricing: serializePricing(obj.pricing),
     rentals: serializeRentals(obj.rentals),
     viewCount: num(obj.viewCount),

@@ -24,6 +24,8 @@ interface TitleCardProps {
    * this card's overflow-hidden frame) — here it only feeds assistive tech.
    */
   rank?: number
+  /** Inside the Coming soon category the heading already says it. */
+  hideComingSoon?: boolean
 }
 
 const HOVER_DELAY_MS = 600
@@ -52,6 +54,7 @@ export function TitleCard({
   progress,
   className,
   rank,
+  hideComingSoon = false,
 }: TitleCardProps) {
   const router = useRouter()
   const [previewReady, setPreviewReady] = React.useState(false)
@@ -146,7 +149,7 @@ export function TitleCard({
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.42)_0%,rgba(0,0,0,0)_22%,rgba(0,0,0,0)_66%,rgba(0,0,0,0.52)_100%)] opacity-90 transition-opacity duration-[480ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:opacity-70" />
 
         {title.comingSoon ? (
-          <ComingSoonChip />
+          hideComingSoon ? null : <ComingSoonChip />
         ) : title.badge ? (
           <div className="absolute inset-x-1.5 top-1.5 flex">
             <Badge

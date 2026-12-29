@@ -118,7 +118,7 @@ export function TitleEditor({ mode, initialTitle }: TitleEditorProps) {
             onChange={(e) => update("genres", splitCsv(e.target.value))}
           />
         </Field>
-        <Field label="Tags" hint="Comma-separated">
+        <Field label="Tags" hint="Comma-separated. Add home-header to put a free film in the home page header.">
           <Input
             value={form.tags.join(", ")}
             onChange={(e) => update("tags", splitCsv(e.target.value))}

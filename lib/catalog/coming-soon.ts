@@ -5,6 +5,12 @@
 
 export const COMING_SOON_LABEL = "Coming soon to Vision"
 
+/** For lists, where the full label on every row would be too much. */
+export const COMING_SOON_SHORT = "Coming soon"
+
+/** The category page that holds every film without a video yet. */
+export const COMING_SOON_HREF = "/browse?category=coming-soon"
+
 /**
  * Stand-in clips that scripts/attach-demo-streams.mjs and migration 001 attach
  * to films that have no video yet. They play, but they are not the film.

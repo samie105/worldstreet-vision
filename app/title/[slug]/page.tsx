@@ -190,9 +190,7 @@ export default async function TitlePage({
         : null
 
   return (
-    <div
-      className={`flex flex-col${title.kind === "movie" ? " max-md:h-[calc(100dvh-3.5rem-5rem)] max-md:min-h-0" : ""}`}
-    >
+    <div className="flex flex-col">
       <TitleDetailHero
         title={{ ...title, durationSeconds: title.durationSeconds || main?.durationSeconds || 0 }}
         related={related}

@@ -19,6 +19,8 @@ interface TitleRailProps {
   progressByTitleId?: Record<string, number | undefined>
   /** Render Top 10 rank numbers behind each card. */
   ranked?: boolean
+  /** The rail is the Coming soon category, so its cards carry no tag. */
+  hideComingSoon?: boolean
 }
 
 /**
@@ -59,6 +61,7 @@ export function TitleRail({
   emptyState,
   progressByTitleId,
   ranked = false,
+  hideComingSoon = false,
 }: TitleRailProps) {
   // `ranked` stays the explicit API, but the home page (owned elsewhere) still
   // wires it positionally. Until that wiring is integrated, any rail whose
@@ -201,6 +204,7 @@ export function TitleRail({
                   title={title}
                   progress={progressByTitleId?.[title._id]}
                   rank={showRanks ? index + 1 : undefined}
+                  hideComingSoon={hideComingSoon}
                 />
               </div>
             </motion.div>

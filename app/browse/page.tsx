@@ -1,15 +1,20 @@
 import { listTitles } from "@/lib/catalog/queries"
 import { TitleCard } from "@/components/catalog/title-card"
+import { COMING_SOON_HREF, COMING_SOON_LABEL, COMING_SOON_SHORT } from "@/lib/catalog/coming-soon"
+import { playableFirst } from "@/lib/catalog/header-mix"
 
 interface BrowsePageProps {
-  searchParams: Promise<{ genre?: string }>
+  searchParams: Promise<{ genre?: string; category?: string }>
 }
 
 export const dynamic = "force-dynamic"
 
 export default async function BrowsePage({ searchParams }: BrowsePageProps) {
-  const { genre } = await searchParams
-  const titles = await listTitles({ genre, limit: 90 })
+  const { genre: requestedGenre, category } = await searchParams
+  const soonOnly = category === "coming-soon"
+  const genre = soonOnly ? undefined : requestedGenre
+  const found = await listTitles({ genre, limit: 120 })
+  const titles = soonOnly ? found.filter((title) => title.comingSoon) : playableFirst(found)
   const genres = await collectGenres()
 
   return (
@@ -18,17 +23,26 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
         <div>
           <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Browse</p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight md:text-3xl">
-            {genre ? `${genre} titles` : "All titles"}
+            {soonOnly ? COMING_SOON_LABEL : genre ? `${genre} titles` : "All titles"}
           </h1>
         </div>
         <div className="flex flex-wrap gap-1.5">
           <a
             href="/browse"
             className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
-              !genre ? "bg-foreground text-background" : "border border-border hover:bg-accent"
+              !genre && !soonOnly ? "bg-foreground text-background" : "border border-border hover:bg-accent"
             }`}
           >
             All
+          </a>
+          <a
+            href={COMING_SOON_HREF}
+            data-testid="browse-coming-soon"
+            className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+              soonOnly ? "bg-foreground text-background" : "border border-border hover:bg-accent"
+            }`}
+          >
+            {COMING_SOON_SHORT}
           </a>
           {genres.slice(0, 12).map((g) => (
             <a
@@ -46,12 +60,12 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
 
       {titles.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border/60 bg-card/60 px-4 py-16 text-center text-sm text-muted-foreground">
-          Nothing here yet. Try another genre.
+          {soonOnly ? "Every film on Vision can be watched right now." : "Nothing here yet. Try another genre."}
         </div>
       ) : (
         <div className="grid grid-cols-3 gap-x-2.5 gap-y-4 sm:grid-cols-4 sm:gap-x-3 sm:gap-y-5 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
           {titles.map((title) => (
-            <TitleCard key={title._id} title={title} />
+            <TitleCard key={title._id} title={title} hideComingSoon={soonOnly} />
           ))}
         </div>
       )}

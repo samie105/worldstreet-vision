@@ -11,6 +11,7 @@ import VisionTitle from "@/models/VisionTitle"
 import VisionWatchProgress from "@/models/VisionWatchProgress"
 
 import { markComingSoon } from "./availability"
+import { HEADER_TAG, looksModern, mixHeaderFilms, MODERN_FROM_YEAR } from "./header-mix"
 import { isKidSafeTitle, KID_SAFE_RATING_VALUES } from "./maturity"
 import {
   serializeAsset,
@@ -40,6 +41,8 @@ interface ListTitlesOptions {
   search?: string
   limit?: number
   skip?: number
+  /** Only free films with modern artwork, or ones an admin tagged for the home header. */
+  headerFree?: boolean
 }
 
 /**
@@ -72,6 +75,11 @@ export async function listTitles(options: ListTitlesOptions = {}): Promise<Catal
     filter.status = "published"
   }
   if (options.genre) filter.genres = options.genre
+  if (options.headerFree) {
+    filter.posterUrl = { $nin: [null, ""] }
+    filter.tags = "free-to-stream"
+    filter.$or = [{ releaseYear: { $gte: MODERN_FROM_YEAR } }, { tags: HEADER_TAG }]
+  }
   if (options.search) {
     const safe = options.search.trim().slice(0, 80)
     if (safe.length > 0) {
@@ -94,6 +102,15 @@ export async function listTitles(options: ListTitlesOptions = {}): Promise<Catal
   // photography. Only substitute when the collection itself is empty — a
   // fresh clone with no seed — which is the case the fallback was for.
   return applyKidFilter(await hasCatalogue() ? [] : filterMockTitles(options), kidProfile)
+}
+
+/** The home header: the top modern-looking films, with free ones that play right away in between. */
+export async function listHeaderTitles(): Promise<CatalogTitle[]> {
+  const [ranked, free] = await Promise.all([
+    listTitles({ limit: 60 }),
+    listTitles({ headerFree: true, limit: 18 }).catch(() => []),
+  ])
+  return mixHeaderFilms(ranked.filter(looksModern).slice(0, 6), free)
 }
 
 /** Titles that share genres with the current title, excluding it, for detail rails. */

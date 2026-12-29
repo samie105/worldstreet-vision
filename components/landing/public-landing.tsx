@@ -13,7 +13,7 @@ import { buttonVariants } from "@/components/ui/button-variants"
 import { connectDB } from "@/lib/db/mongodb"
 import { resolveVisionAppUrl } from "@/lib/site"
 import { markComingSoon } from "@/lib/catalog/availability"
-import { COMING_SOON_LABEL } from "@/lib/catalog/coming-soon"
+import { COMING_SOON_SHORT } from "@/lib/catalog/coming-soon"
 import { cn } from "@/lib/utils"
 import VisionTitle from "@/models/VisionTitle"
 
@@ -203,7 +203,7 @@ export async function PublicLanding() {
                 </div>
                 <p className="mt-2 truncate text-sm font-medium">{t.title}</p>
                 {t.comingSoon ? (
-                  <p className="text-xs text-gold">{COMING_SOON_LABEL}</p>
+                  <p className="text-xs text-white/55">{COMING_SOON_SHORT}</p>
                 ) : t.year ? <p className="text-xs text-muted-foreground">{t.year}</p> : null}
               </li>
             ))}

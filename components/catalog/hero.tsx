@@ -16,6 +16,7 @@ import {
 
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
+import { ComingSoonChip } from "@/components/catalog/coming-soon-chip"
 import { PreviewClip } from "@/components/player/preview-clip"
 import { COMING_SOON_LABEL } from "@/lib/catalog/coming-soon"
 import { posterAtWidth } from "@/lib/catalog/poster"
@@ -575,9 +576,7 @@ function HeroPanel({
         className="absolute inset-0 flex items-center justify-center focus-visible:outline-none"
       >
         {title.comingSoon ? (
-          <span className="rounded-full bg-black/60 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/30 backdrop-blur-md md:text-base">
-            {COMING_SOON_LABEL}
-          </span>
+          <ComingSoonChip large />
         ) : (
           <span className="flex size-11 items-center justify-center rounded-full bg-white/15 text-white shadow-[0_10px_30px_-8px_rgba(0,0,0,0.8)] ring-1 ring-white/40 backdrop-blur-md transition duration-300 group-hover:bg-white/25 group-hover:scale-105 md:size-14">
             <HugeiconsIcon icon={PlayIcon} strokeWidth={2.5} className="size-4 md:size-5" />

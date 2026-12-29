@@ -42,7 +42,7 @@ export function ArchiveImport() {
     <div className="flex flex-col gap-4">
       <Notice>
         Licence labels are typed in by whoever uploaded the film. They are not proof that it is free to use, so check
-        the rights yourself before you publish. Films marked NonCommercial are left out because Vision sells films.
+        the rights yourself before you publish. Well-known newer films here are often pirated copies with a false licence. Films marked NonCommercial are left out because Vision sells films.
       </Notice>
 
       <form

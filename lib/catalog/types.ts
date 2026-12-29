@@ -77,6 +77,8 @@ export interface CatalogTitle {
   /** Imported films only: where an admin can check the film and its licence. */
   sourceUrl?: string
   licenceUrl?: string
+  /** Who made a free film, shown to viewers with its licence. */
+  credit?: string
   pricing?: IVisionTitlePricing
   rentals?: IVisionTitleRentals
   viewCount?: number

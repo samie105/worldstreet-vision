@@ -110,15 +110,14 @@ export function TitleDetailHero({
           "relative isolate -mt-14 w-full overflow-x-hidden md:-mt-16 md:overflow-x-visible",
           movieLockMobile
             ? /* Fits main chrome: LayoutShell pt-14 + pb-20 (mobile bottom tab bar reserve) */
-              "max-md:h-[calc(100dvh-3.5rem-5rem)] max-md:max-h-[calc(100dvh-3.5rem-5rem)] max-md:overflow-hidden"
+              "max-md:min-h-[calc(100dvh-3.5rem-5rem)]"
             : "md:min-h-dvh",
-          !movieLockMobile && "max-md:min-h-0",
         )}
       >
         <div
           className={cn(
-            "relative min-h-0 w-full overflow-hidden",
-            movieLockMobile ? "max-md:h-full md:min-h-dvh" : "min-h-dvh",
+            "relative flex w-full flex-col overflow-hidden",
+            movieLockMobile ? "min-h-[calc(100dvh-3.5rem-5rem)] md:min-h-dvh" : "min-h-dvh",
           )}
         >
           {art ? (
@@ -148,24 +147,18 @@ export function TitleDetailHero({
             className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.28)_0%,rgba(0,0,0,0.06)_24%,rgba(0,0,0,0.7)_58%,rgba(0,0,0,0.95)_100%)] md:bg-[linear-gradient(180deg,rgba(0,0,0,0.22)_0%,transparent_32%,rgba(0,0,0,0.5)_70%,rgba(0,0,0,0.94)_100%)]"
           />
 
-          <div
-            className={cn(
-              "absolute inset-0 flex min-h-0 flex-col justify-end md:max-h-none",
-              movieLockMobile ? "max-md:h-full" : "",
-            )}
-          >
+          {/* In flow, at the bottom of the stage: on a short screen the stage grows
+              and the page scrolls, instead of cutting off the related row. */}
+          <div className="relative flex flex-1 flex-col justify-end">
             <motion.div
-              className={cn(
-                "relative mx-auto flex min-h-0 w-full max-w-[1600px] flex-col justify-end px-4 pb-2 pt-20 text-white md:max-h-none md:px-12 md:pb-8 md:pt-24",
-                movieLockMobile && "max-md:flex-1 max-md:min-h-0 max-md:overflow-hidden",
-              )}
+              className="relative mx-auto flex w-full max-w-[1600px] flex-col justify-end px-4 pb-2 pt-20 text-white md:px-12 md:pb-8 md:pt-24 md:[@media(max-height:820px)]:pb-5 md:[@media(max-height:820px)]:pt-20"
               variants={flowParent}
               initial="hidden"
               animate="show"
             >
               {art ? (
-                <motion.div variants={flowItem} className="mb-5 shrink-0 md:mb-7">
-                  <div className="relative aspect-[2/3] w-[min(38vw,18dvh)] max-w-[190px] overflow-hidden rounded-xl shadow-[0_40px_110px_-30px_rgba(0,0,0,0.95)] ring-1 ring-white/12 md:w-[min(15vw,20vh)] md:max-w-[230px]">
+                <motion.div variants={flowItem} className="mb-5 shrink-0 md:mb-7 md:[@media(max-height:820px)]:mb-4">
+                  <div className="relative aspect-[2/3] w-[min(38vw,18dvh)] max-w-[190px] overflow-hidden rounded-xl shadow-[0_40px_110px_-30px_rgba(0,0,0,0.95)] ring-1 ring-white/12 md:w-[min(15vw,20vh)] md:max-w-[230px] md:[@media(max-height:820px)]:w-[min(15vw,14vh)]">
                     <Image
                       src={art}
                       alt={title.title}
@@ -329,7 +322,7 @@ export function TitleDetailHero({
               {related.length > 0 ? (
                 <motion.div
                   variants={flowItem}
-                  className="mt-3 min-h-0 min-w-0 max-w-full max-md:flex-shrink md:mt-10"
+                  className="mt-3 min-w-0 max-w-full shrink-0 md:mt-10 md:[@media(max-height:820px)]:mt-5"
                 >
                   <TitleHeroRelatedStrip related={related} />
                 </motion.div>
@@ -375,6 +368,22 @@ export function TitleDetailHero({
                   {title.releaseYear ? String(title.releaseYear) : "—"}
                 </p>
               </div>
+              {title.credit ? (
+                <div data-testid="title-credit">
+                  <p className="text-[10px] font-normal uppercase tracking-[0.2em] text-muted-foreground">Film credit</p>
+                  <p className="mt-1.5 text-sm leading-relaxed text-foreground/90">
+                    By {title.credit}. Shown free under its{" "}
+                    <a href={title.licenceUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">open licence</a>
+                    {title.sourceUrl ? (
+                      <>
+                        {" "}(
+                        <a href={title.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">source</a>)
+                      </>
+                    ) : null}
+                    .
+                  </p>
+                </div>
+              ) : null}
             </div>
           </div>
         </SheetContent>
@@ -555,7 +564,7 @@ function TitleHeroRelatedStrip({ related }: { related: CatalogTitle[] }) {
       <div
         ref={trackRef}
         className={cn(
-          "scrollbar-none flex w-full max-w-full min-w-0 gap-2 overflow-x-auto overflow-y-hidden pb-0 [-ms-overflow-style:none] [scrollbar-width:none]",
+          "scrollbar-none flex w-full max-w-full min-w-0 gap-2 overflow-x-auto overflow-y-hidden pb-1 [-ms-overflow-style:none] [scrollbar-width:none]",
           "max-md:snap-x max-md:snap-proximity md:gap-5 md:overscroll-x-contain md:pb-1 [&::-webkit-scrollbar]:hidden md:snap-x md:snap-mandatory",
         )}
       >

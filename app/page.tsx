@@ -1,14 +1,18 @@
-import { Suspense } from "react"
+import { Fragment, Suspense } from "react"
 import type { Metadata } from "next"
 
 import { getAuthUser } from "@/lib/auth/clerk"
 import {
   buildHomeRails,
   listContinueWatching,
+  listHeaderTitles,
   listTitles,
 } from "@/lib/catalog/queries"
 import { Hero } from "@/components/catalog/hero"
 import { TitleRail } from "@/components/catalog/title-rail"
+import { COMING_SOON_HREF, COMING_SOON_LABEL } from "@/lib/catalog/coming-soon"
+import { playableFirst } from "@/lib/catalog/header-mix"
+import type { CatalogTitle } from "@/lib/catalog/types"
 import { Skeleton } from "@/components/ui/skeleton"
 import { PublicLanding } from "@/components/landing/public-landing"
 
@@ -34,12 +38,17 @@ export default async function HomePage() {
 
 async function Home() {
   const user = await getAuthUser()
-  const featured = await listTitles({ limit: 6 })
+  const featured = await listHeaderTitles()
   const hero = featured[0] ?? null
-  const [rails, continueItems] = await Promise.all([
+  const [rails, continueItems, all] = await Promise.all([
     buildHomeRails(user?.userId ?? null),
     user?.userId ? listContinueWatching(user.userId) : Promise.resolve([]),
+    listTitles({ limit: 120 }),
   ])
+
+  const comingSoon = all.filter((title) => title.comingSoon).slice(0, 24)
+  const shownRails = rails.filter(({ titles }) => titles.length > 0)
+  const ranked = (slug: string) => slug.startsWith("top-10")
 
   const progressByTitleId: Record<string, number | undefined> = {}
   for (const item of continueItems) {
@@ -83,19 +92,28 @@ async function Home() {
       {/* A rail with nothing in it is noise, not information — an editor can
           configure a rail before its titles exist, and the placeholder read as
           breakage on the live site. Empty rails simply don't render. */}
-      {rails
-        .filter(({ titles }) => titles.length > 0)
-        .map(({ rail, titles }) => (
+      {shownRails.map(({ rail, titles }, index) => (
+        <Fragment key={rail._id}>
           <TitleRail
-            key={rail._id}
             label={rail.label}
-            titles={titles}
-            ranked={rail.slug.startsWith("top-10")}
+            titles={ranked(rail.slug) ? titles : playableFirst(titles)}
+            ranked={ranked(rail.slug)}
             href={rail.genreFilter ? `/browse?genre=${encodeURIComponent(rail.genreFilter)}` : undefined}
           />
-        ))}
+          {index === Math.min(COMING_SOON_AFTER, shownRails.length) - 1 ? <ComingSoonRail titles={comingSoon} /> : null}
+        </Fragment>
+      ))}
+      {shownRails.length === 0 ? <ComingSoonRail titles={comingSoon} /> : null}
     </div>
   )
+}
+
+/** How many rows sit above the Coming soon category. */
+const COMING_SOON_AFTER = 3
+
+function ComingSoonRail({ titles }: { titles: CatalogTitle[] }) {
+  if (titles.length === 0) return null
+  return <TitleRail label={COMING_SOON_LABEL} titles={titles} href={COMING_SOON_HREF} hideComingSoon />
 }
 
 function HomeEmptyState() {
