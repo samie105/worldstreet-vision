@@ -6,20 +6,16 @@ import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Field, Notice, Select, Textarea } from "@/components/marketplace/form"
+import { CastEditor } from "@/components/studio/cast-editor"
 import { ImageUpload } from "@/components/studio/image-upload"
 import { createStudioTitle, updateStudioTitle } from "@/lib/actions/studio"
+import { formatCastMember, parseCastMember } from "@/lib/catalog/cast"
 import type { CatalogTitle } from "@/lib/catalog/types"
 
 const GENRES = [
   "Action", "Adventure", "Animation", "Comedy", "Crime", "Documentary", "Drama", "Family",
   "Fantasy", "History", "Horror", "Music", "Mystery", "Romance", "Sci-Fi", "Thriller", "Faith", "Short",
 ]
-
-const splitList = (v: string) =>
-  v
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean)
 
 export function StudioTitleDetailsForm({ title }: { title?: CatalogTitle }) {
   const router = useRouter()
@@ -28,7 +24,7 @@ export function StudioTitleDetailsForm({ title }: { title?: CatalogTitle }) {
     tagline: title?.tagline ?? "",
     synopsis: title?.synopsis ?? "",
     genres: title?.genres ?? ([] as string[]),
-    cast: (title?.cast ?? []).join(", "),
+    cast: (title?.cast ?? []).map(parseCastMember),
     director: title?.director ?? "",
     releaseYear: String(title?.releaseYear ?? new Date().getFullYear()),
     maturityRating: title?.maturityRating ?? "pg13",
@@ -49,7 +45,7 @@ export function StudioTitleDetailsForm({ title }: { title?: CatalogTitle }) {
       tagline: form.tagline,
       synopsis: form.synopsis,
       genres: form.genres,
-      cast: splitList(form.cast),
+      cast: form.cast.filter((c) => c.name.trim()).map(formatCastMember),
       director: form.director,
       releaseYear: Number(form.releaseYear),
       maturityRating: form.maturityRating,
@@ -84,7 +80,7 @@ export function StudioTitleDetailsForm({ title }: { title?: CatalogTitle }) {
       <Field label="Tagline" htmlFor="t-tagline" className="md:col-span-2" hint="One line that sells it.">
         <Input id="t-tagline" value={form.tagline} onChange={(e) => set("tagline", e.target.value)} maxLength={280} />
       </Field>
-      <Field label="Synopsis" htmlFor="t-synopsis" className="md:col-span-2">
+      <Field label="Plot" htmlFor="t-synopsis" className="md:col-span-2" hint="What the film is about, without giving away the ending.">
         <Textarea id="t-synopsis" value={form.synopsis} onChange={(e) => set("synopsis", e.target.value)} maxLength={4000} />
       </Field>
       <Field label="Genres" className="md:col-span-2" hint="Pick up to 8.">
@@ -112,8 +108,8 @@ export function StudioTitleDetailsForm({ title }: { title?: CatalogTitle }) {
       <Field label="Director" htmlFor="t-director">
         <Input id="t-director" value={form.director} onChange={(e) => set("director", e.target.value)} />
       </Field>
-      <Field label="Cast" htmlFor="t-cast" hint="Separate names with commas.">
-        <Input id="t-cast" value={form.cast} onChange={(e) => set("cast", e.target.value)} />
+      <Field label="Cast" className="md:col-span-2" hint="Add everyone, or paste a list of names and we'll split it up.">
+        <CastEditor value={form.cast} onChange={(cast) => set("cast", cast)} />
       </Field>
       <Field label="Release year" htmlFor="t-year">
         <Input
@@ -155,6 +151,11 @@ export function StudioTitleDetailsForm({ title }: { title?: CatalogTitle }) {
         onChange={(url) => set("backdropUrl", url)}
         onBusyChange={onBusyChange}
       />
+      {title?.status === "published" ? (
+        <div className="md:col-span-2">
+          <Notice>This film is live. Saving changes here takes it off Vision until an admin approves it again.</Notice>
+        </div>
+      ) : null}
       {message ? (
         <div className="md:col-span-2">
           <Notice tone={message.tone}>{message.text}</Notice>

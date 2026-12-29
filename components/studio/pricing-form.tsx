@@ -13,14 +13,10 @@ import { Money, UsdInput } from "@/components/marketplace/money"
 
 export function StudioPricingForm({
   title,
-  payoutsUnlocked,
-  threshold,
   commissionPct,
   defaultAccessHours,
 }: {
   title: CatalogTitle
-  payoutsUnlocked: boolean
-  threshold: number
   commissionPct: number
   defaultAccessHours: number
 }) {
@@ -72,14 +68,6 @@ export function StudioPricingForm({
         title="Price to watch"
         description={`Viewers pay from their WorldStreet wallet. You keep ${100 - commissionPct}%, Vision keeps ${commissionPct}%.`}
       >
-        {!payoutsUnlocked ? (
-          <div className="mb-4">
-            <Notice>
-              You can charge from your first film. Earnings are kept for you, and you can cash them out once your
-              channel has {threshold.toLocaleString("en")} followers and {threshold.toLocaleString("en")} views.
-            </Notice>
-          </div>
-        ) : null}
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Pricing">
           {(["free", "paid"] as const).map((m) => (
             <button

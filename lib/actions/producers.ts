@@ -6,7 +6,7 @@ import { z } from "zod"
 
 import { requireAdminUser, requireAuthUser } from "@/lib/auth/clerk"
 import { connectDB } from "@/lib/db/mongodb"
-import { refreshPayoutUnlock, requireApprovedProducer, serializeProducer, type ProducerSummary } from "@/lib/marketplace/producers"
+import { refreshAdEligibility, requireApprovedProducer, serializeProducer, type ProducerSummary } from "@/lib/marketplace/producers"
 import { actionError, fail, ok, type ActionResult } from "@/lib/marketplace/result"
 import { slugify } from "@/lib/utils"
 import VisionFollow from "@/models/VisionFollow"
@@ -134,7 +134,7 @@ export async function reviewProducer(
   }
 }
 
-/** Follow or unfollow a producer. Keeps followerCount in step and may unlock cash-out. */
+/** Follow or unfollow a producer. Keeps followerCount in step and may qualify the channel for ad earnings. */
 export async function setFollowing(
   producerId: string,
   follow: boolean,
@@ -162,7 +162,7 @@ export async function setFollowing(
     const updated = delta
       ? await VisionProducer.findByIdAndUpdate(producerId, { $inc: { followerCount: delta } }, { returnDocument: "after" })
       : await VisionProducer.findById(producerId)
-    if (delta > 0) await refreshPayoutUnlock(producerId)
+    if (delta > 0) await refreshAdEligibility(producerId)
     revalidatePath(`/producer/${producer.slug}`)
     return ok({ following: follow, followerCount: Math.max(0, updated?.followerCount ?? 0) })
   } catch (error) {

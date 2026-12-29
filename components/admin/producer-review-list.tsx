@@ -76,7 +76,7 @@ function ProducerRow({ producer, defaultCommissionPct }: { producer: ProducerSum
           <p className="text-xs text-muted-foreground">
             {producer.country ? `${countryName(producer.country)} · ` : ""}
             {producer.followerCount.toLocaleString()} followers · {producer.totalViews.toLocaleString()} views ·{" "}
-            {producer.payoutsUnlockedAt ? "can cash out" : "cash-out locked"}
+            {producer.adsEligibleAt ? "qualifies for ads" : "not yet eligible for ads"}
           </p>
           {producer.bio ? <p className="mt-1 text-sm text-foreground/80">{producer.bio}</p> : null}
         </div>

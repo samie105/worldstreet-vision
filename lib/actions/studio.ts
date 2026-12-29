@@ -5,6 +5,7 @@ import mongoose from "mongoose"
 import { z } from "zod"
 
 import { ForbiddenError, requireAdminUser } from "@/lib/auth/clerk"
+import { MAX_CAST } from "@/lib/catalog/cast"
 import { serializeTitle } from "@/lib/catalog/serializers"
 import type { CatalogTitle } from "@/lib/catalog/types"
 import { connectDB } from "@/lib/db/mongodb"
@@ -23,7 +24,7 @@ const detailsSchema = z.object({
   tagline: z.string().trim().max(280).default(""),
   synopsis: z.string().trim().max(4_000).default(""),
   genres: z.array(z.string().trim().min(1).max(40)).max(8).default([]),
-  cast: z.array(z.string().trim().min(1).max(120)).max(40).default([]),
+  cast: z.array(z.string().trim().min(1).max(210)).max(MAX_CAST).default([]),
   director: z.string().trim().max(160).default(""),
   releaseYear: z.number().int().min(1888).max(2100),
   maturityRating: z.enum(["g", "pg", "pg13", "r"]),

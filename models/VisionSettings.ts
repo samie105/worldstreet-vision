@@ -5,7 +5,7 @@ export interface IVisionSettings extends Document {
   key: string
   /** Percent of every charge Vision keeps. The earner gets the rest. */
   commissionPct: number
-  /** Followers OR views a producer needs before they can charge. */
+  /** Followers AND views a producer needs before ads on their films can earn them money. */
   monetiseThreshold: number
   /** Default hours a pay-to-watch purchase stays open. */
   defaultAccessHours: number

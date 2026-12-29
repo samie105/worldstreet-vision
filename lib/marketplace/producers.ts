@@ -18,7 +18,8 @@ export interface ProducerSummary {
   reviewNote: string
   followerCount: number
   totalViews: number
-  payoutsUnlockedAt: string | null
+  /** Followers and views both reached the threshold, so the films can earn from ads. */
+  adsEligibleAt: string | null
   /** Set once an admin has made a decision on this channel. */
   reviewedAt: string | null
   customCommissionPct: number | null
@@ -38,7 +39,7 @@ export function serializeProducer(doc: IVisionProducer): ProducerSummary {
     reviewNote: doc.reviewNote ?? "",
     followerCount: doc.followerCount ?? 0,
     totalViews: doc.totalViews ?? 0,
-    payoutsUnlockedAt: doc.payoutsUnlockedAt ? new Date(doc.payoutsUnlockedAt).toISOString() : null,
+    adsEligibleAt: doc.adsEligibleAt ? new Date(doc.adsEligibleAt).toISOString() : null,
     reviewedAt: doc.reviewedAt ? new Date(doc.reviewedAt).toISOString() : null,
     customCommissionPct: doc.customCommissionPct ?? null,
     createdAt: new Date(doc.createdAt ?? Date.now()).toISOString(),
@@ -69,26 +70,26 @@ export async function commissionFor(producer: Pick<IVisionProducer, "customCommi
 }
 
 /**
- * Stamp `payoutsUnlockedAt` once followers AND views both reach the threshold.
- * It is never cleared: losing followers later doesn't lock earnings again.
+ * Stamp `adsEligibleAt` once followers AND views both reach the threshold.
+ * It is never cleared: losing followers later doesn't take ad earnings away.
  */
-export async function refreshPayoutUnlock(producerId: string): Promise<boolean> {
+export async function refreshAdEligibility(producerId: string): Promise<boolean> {
   await connectDB()
   const settings = await getMarketplaceSettings()
   const res = await VisionProducer.updateOne(
     {
       _id: producerId,
-      payoutsUnlockedAt: null,
+      adsEligibleAt: null,
       followerCount: { $gte: settings.monetiseThreshold },
       totalViews: { $gte: settings.monetiseThreshold },
     },
-    { $set: { payoutsUnlockedAt: new Date() } },
+    { $set: { adsEligibleAt: new Date() } },
   )
   return res.modifiedCount > 0
 }
 
-export interface PayoutGate {
-  unlocked: boolean
+export interface AdEligibility {
+  eligible: boolean
   /** Followers and views each need to reach this. */
   threshold: number
   followers: number
@@ -96,16 +97,17 @@ export interface PayoutGate {
 }
 
 /**
- * Whether this user may cash out what their films earned. Anyone can charge
- * from day one; the money waits here until the channel has the reach.
+ * Whether ads on this user's films may earn them money. Only ad earnings wait
+ * for this: selling and renting films, and cashing that out, never do. Vision
+ * doesn't run ads yet, so nothing is paid from it today.
  */
-export async function getPayoutGate(userId: string): Promise<PayoutGate> {
+export async function getAdEligibility(userId: string): Promise<AdEligibility> {
   const [producer, settings] = await Promise.all([getProducerForUser(userId), getMarketplaceSettings()])
-  const unlocked = producer
-    ? Boolean(producer.payoutsUnlockedAt) || (await refreshPayoutUnlock(String(producer._id)))
+  const eligible = producer
+    ? Boolean(producer.adsEligibleAt) || (await refreshAdEligibility(String(producer._id)))
     : false
   return {
-    unlocked,
+    eligible,
     threshold: settings.monetiseThreshold,
     followers: producer?.followerCount ?? 0,
     views: producer?.totalViews ?? 0,

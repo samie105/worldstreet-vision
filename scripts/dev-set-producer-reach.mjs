@@ -1,5 +1,5 @@
 /**
- * DEV ONLY: pretend a producer has reached the cash-out threshold, so payouts
+ * DEV ONLY: pretend a producer qualifies for ad earnings, so that state
  * can be tested without 500 real followers and views.
  *
  *   node scripts/dev-set-producer-reach.mjs --slug lagos-light-pictures --followers 500 --views 500
@@ -36,7 +36,7 @@ const conn = await mongoose.createConnection(uri, { dbName, family: 4 }).asPromi
 try {
   const res = await conn.db.collection("vision_producers").findOneAndUpdate(
     { slug },
-    { $set: { followerCount: followers, totalViews: views, payoutsUnlockedAt: null } },
+    { $set: { followerCount: followers, totalViews: views, adsEligibleAt: null } },
     { returnDocument: "after" },
   )
   if (!res) throw new Error(`No producer with slug ${slug} in ${dbName}`)

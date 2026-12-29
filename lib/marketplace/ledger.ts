@@ -4,20 +4,12 @@ import { connectDB } from "@/lib/db/mongodb"
 import VisionLedgerEntry, { type VisionLedgerType } from "@/models/VisionLedgerEntry"
 
 import { splitCharge } from "./money"
-import { getPayoutGate, type PayoutGate } from "./producers"
 import { getMarketplaceSettings } from "./settings"
 
 export const PLATFORM_EARNER = "platform"
 
-/** What a producer's own films earn. Cashing these out waits for the channel's reach. */
-export const PRODUCER_EARNINGS: VisionLedgerType[] = ["sale", "rental_fee"]
-/** What a renter earns from viewers in their area. They paid for that, so it is never locked. */
-export const RENTER_EARNINGS: VisionLedgerType[] = ["region_sale"]
-
-/** The kinds of earnings this user can cash out right now. */
-export function cashableTypes(gate: PayoutGate): VisionLedgerType[] {
-  return gate.unlocked ? [...PRODUCER_EARNINGS, ...RENTER_EARNINGS] : RENTER_EARNINGS
-}
+/** Everything a producer or renter earns. All of it can be cashed out once the refund hold passes. */
+export const EARNING_TYPES: VisionLedgerType[] = ["sale", "rental_fee", "region_sale"]
 
 /**
  * Record a successful wallet charge as two ledger rows: the earner's share
@@ -102,37 +94,29 @@ export interface EarningsSummary {
   pendingMinor: number
   /** Can be cashed out now. */
   availableMinor: number
-  /** Past the refund hold, but waiting for the channel to reach the cash-out threshold. */
-  lockedMinor: number
   paidOutMinor: number
   lifetimeMinor: number
 }
 
 export async function getEarningsSummary(earnerUserId: string): Promise<EarningsSummary> {
   await releaseMaturedEarnings(earnerUserId)
-  const gate = await getPayoutGate(earnerUserId)
-  const rows = await VisionLedgerEntry.aggregate<{ _id: { status: string; type: VisionLedgerType }; total: number }>([
+  const rows = await VisionLedgerEntry.aggregate<{ _id: string; total: number }>([
     {
       $match: {
         earnerUserId,
-        type: { $in: [...PRODUCER_EARNINGS, ...RENTER_EARNINGS] },
+        type: { $in: EARNING_TYPES },
       },
     },
-    { $group: { _id: { status: "$status", type: "$type" }, total: { $sum: "$amountMinor" } } },
+    { $group: { _id: "$status", total: { $sum: "$amountMinor" } } },
   ])
-  const sum = (status: string, types?: VisionLedgerType[]) =>
-    rows
-      .filter((r) => r._id.status === status && (!types || types.includes(r._id.type)))
-      .reduce((total, r) => total + r.total, 0)
+  const sum = (status: string) => rows.find((r) => r._id === status)?.total ?? 0
   const pendingMinor = sum("pending")
-  const availableMinor = sum("available", cashableTypes(gate))
-  const lockedMinor = sum("available") - availableMinor
+  const availableMinor = sum("available")
   const paidOutMinor = sum("paid_out")
   return {
     pendingMinor,
     availableMinor,
-    lockedMinor,
     paidOutMinor,
-    lifetimeMinor: pendingMinor + availableMinor + lockedMinor + paidOutMinor,
+    lifetimeMinor: pendingMinor + availableMinor + paidOutMinor,
   }
 }

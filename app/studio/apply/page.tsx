@@ -39,7 +39,7 @@ export default async function ProducerApplyPage() {
           ],
           [
             "3. Get paid",
-            `Earnings build up from your first sale. Cash out once you have ${settings.monetiseThreshold.toLocaleString("en")} followers and ${settings.monetiseThreshold.toLocaleString("en")} views.`,
+            `Cash out what your films earn, from your first sale. At ${settings.monetiseThreshold.toLocaleString("en")} followers and ${settings.monetiseThreshold.toLocaleString("en")} views you also qualify to earn from ads, once they start running on Vision.`,
           ],
         ].map(([title, body]) => (
           <li key={title} className="rounded-xl border border-border/60 bg-card p-4">

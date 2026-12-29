@@ -178,12 +178,21 @@ export default async function TitlePage({
       ? `/title/${title.slug}/rent`
       : null
 
+  // Straight to the plot, cast and image fields from the page they appear on.
+  const editHref = isDemoCatalogTitle
+    ? null
+    : producer && viewer?.userId === producer.authUserId
+      ? `/studio/titles/${title._id}?tab=details`
+      : viewer?.role === "admin"
+        ? `/admin/catalog/${title._id}`
+        : null
+
   return (
     <div
       className={`flex flex-col${title.kind === "movie" ? " max-md:h-[calc(100dvh-3.5rem-5rem)] max-md:min-h-0" : ""}`}
     >
       <TitleDetailHero
-        title={title}
+        title={{ ...title, durationSeconds: title.durationSeconds || main?.durationSeconds || 0 }}
         related={related}
         resumeProgressSeconds={progressSeconds}
         mainHref={mainHref}
@@ -192,6 +201,7 @@ export default async function TitlePage({
         access={access}
         producer={producer && producer.status === "approved" ? { name: producer.name, slug: producer.slug } : null}
         rentHref={rentHref}
+        editHref={editHref}
       />
 
       {title.kind === "series" ? (

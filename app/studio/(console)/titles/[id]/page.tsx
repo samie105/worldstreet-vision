@@ -49,7 +49,7 @@ export default async function StudioTitlePage({ params }: { params: Promise<{ id
   ]
     .filter(Boolean)
     .join(" · ")
-  const detailsStatus = !title.posterUrl ? "Poster missing" : !title.synopsis ? "Add a synopsis" : "Complete"
+  const detailsStatus = !title.posterUrl ? "Poster missing" : !title.synopsis ? "Add the plot" : "Complete"
   // Open where the producer has work left; otherwise on pricing.
   const defaultTab = !feature || feature.status === "errored" ? "video" : !title.posterUrl ? "details" : "pricing"
 
@@ -83,8 +83,6 @@ export default async function StudioTitlePage({ params }: { params: Promise<{ id
             content: (
               <StudioPricingForm
                 title={title}
-                payoutsUnlocked={Boolean(producer.payoutsUnlockedAt)}
-                threshold={settings.monetiseThreshold}
                 commissionPct={commissionPct}
                 defaultAccessHours={settings.defaultAccessHours}
               />

@@ -7,14 +7,14 @@ import VisionProducer from "@/models/VisionProducer"
 import VisionTitle from "@/models/VisionTitle"
 import VisionTitleView from "@/models/VisionTitleView"
 
-import { refreshPayoutUnlock } from "./producers"
+import { refreshAdEligibility } from "./producers"
 import { getMarketplaceSettings } from "./settings"
 
 /**
  * Count a view once per account per title, as soon as the viewer has watched
  * the view threshold (2 minutes by default) or a quarter of the film,
  * whichever comes first. Bumps the title's and producer's view counters and
- * may unlock cash-out. Never throws — progress saving must not fail on it.
+ * may qualify the channel for ad earnings. Never throws — progress saving must not fail on it.
  */
 export async function maybeCountView(input: {
   userId: string
@@ -44,7 +44,7 @@ export async function maybeCountView(input: {
     await VisionTitle.updateOne({ _id: input.titleId }, { $inc: { viewCount: 1 } })
     if (producerId && mongoose.isValidObjectId(producerId)) {
       await VisionProducer.updateOne({ _id: producerId }, { $inc: { totalViews: 1 } })
-      await refreshPayoutUnlock(producerId)
+      await refreshAdEligibility(producerId)
     }
   } catch (error) {
     console.error("[vision/maybeCountView]", error)

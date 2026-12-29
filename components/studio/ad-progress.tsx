@@ -1,11 +1,11 @@
-import type { PayoutGate } from "@/lib/marketplace/producers"
+import type { AdEligibility } from "@/lib/marketplace/producers"
 
-/** How far a channel is from cashing out. Followers and views both have to get there. */
-export function PayoutProgress({ gate }: { gate: PayoutGate }) {
+/** How far a channel is from earning from ads. Followers and views both have to get there. */
+export function AdProgress({ ads }: { ads: AdEligibility }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2" data-testid="payout-progress">
-      <Bar label="Followers" value={gate.followers} target={gate.threshold} />
-      <Bar label="Views" value={gate.views} target={gate.threshold} />
+    <div className="grid gap-4 sm:grid-cols-2" data-testid="ad-progress">
+      <Bar label="Followers" value={ads.followers} target={ads.threshold} />
+      <Bar label="Views" value={ads.views} target={ads.threshold} />
     </div>
   )
 }
@@ -20,7 +20,7 @@ function Bar({ label, value, target }: { label: string; value: number; target: n
         aria-valuemin={0}
         aria-valuemax={target}
         aria-valuenow={Math.min(value, target)}
-        aria-label={`${label} needed to cash out`}
+        aria-label={`${label} needed to earn from ads`}
       >
         <div className="h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />
       </div>

@@ -21,8 +21,8 @@ export interface IVisionProducer extends Document {
   reviewedAt: Date | null
   followerCount: number
   totalViews: number
-  /** Set the first time followers AND views both reach the threshold. Never unset. */
-  payoutsUnlockedAt: Date | null
+  /** When the channel first qualified to earn from ads on its films. Never unset. */
+  adsEligibleAt: Date | null
   /** Overrides the platform commission (percent kept by Vision) for this producer. */
   customCommissionPct: number | null
   createdAt: Date
@@ -49,7 +49,7 @@ const VisionProducerSchema = new Schema<IVisionProducer>(
     reviewedAt: { type: Date, default: null },
     followerCount: { type: Number, default: 0 },
     totalViews: { type: Number, default: 0 },
-    payoutsUnlockedAt: { type: Date, default: null },
+    adsEligibleAt: { type: Date, default: null },
     customCommissionPct: { type: Number, default: null, min: 0, max: 100 },
   },
   { timestamps: true, collection: "vision_producers" },

@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { TitleListButton } from "@/components/catalog/title-list-button"
 import { cn, formatDurationCompact } from "@/lib/utils"
+import { parseCastMember } from "@/lib/catalog/cast"
 import { posterAtWidth } from "@/lib/catalog/poster"
 import type { CatalogTitle } from "@/lib/catalog/types"
 import { UnlockButton, type TitleAccessUi } from "@/components/marketplace/unlock-button"
@@ -46,6 +47,8 @@ interface TitleDetailHeroProps {
   producer?: { name: string; slug: string } | null
   /** "Rent for a location" link when the producer allows rentals. */
   rentHref?: string | null
+  /** Where the film's owner, or an admin, edits its plot, cast and images. */
+  editHref?: string | null
 }
 
 const flowParent = {
@@ -89,6 +92,7 @@ export function TitleDetailHero({
   access = null,
   producer = null,
   rentHref = null,
+  editHref = null,
 }: TitleDetailHeroProps) {
   const locked = Boolean(access?.locked)
   const [creditsOpen, setCreditsOpen] = React.useState(false)
@@ -281,8 +285,13 @@ export function TitleDetailHero({
                 />
                 <button type="button" className={glassBtn} onClick={() => setCreditsOpen(true)} data-testid="title-open-credits">
                   <HugeiconsIcon icon={InformationCircleIcon} strokeWidth={2} className="size-4" />
-                  Synopsis & credits
+                  Plot & cast
                 </button>
+                {editHref ? (
+                  <Link href={editHref} data-testid="title-edit" className={glassBtn}>
+                    Edit details
+                  </Link>
+                ) : null}
               </motion.div>
 
               {/* Mobile: primary + More popover */}
@@ -308,6 +317,7 @@ export function TitleDetailHero({
                   trailerHref={trailerHref}
                   watchTogetherHref={watchTogetherHref}
                   rentHref={rentHref}
+                  editHref={editHref}
                   onOpenCredits={() => setCreditsOpen(true)}
                 />
               </motion.div>
@@ -331,19 +341,19 @@ export function TitleDetailHero({
           className="gap-0 p-0 flex w-full max-w-lg flex-col border-border/60 bg-background sm:max-w-md"
         >
           <SheetHeader className="shrink-0 border-b border-border/50 px-6 py-5 pr-14 text-left">
-            <SheetTitle>Synopsis & credits</SheetTitle>
+            <SheetTitle>Plot & cast</SheetTitle>
           </SheetHeader>
           <div className="slim-scroll min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-6 pb-[max(2rem,env(safe-area-inset-bottom,0px))] pt-6">
             <div>
-              <h2 className="mb-2 text-xs font-normal uppercase tracking-[0.2em] text-muted-foreground/90">Overview</h2>
+              <h2 className="mb-2 text-xs font-normal uppercase tracking-[0.2em] text-muted-foreground/90">Plot</h2>
               <p className="text-pretty text-sm leading-relaxed text-foreground/88 md:text-[15px] md:leading-relaxed">
-                {title.synopsis || "No synopsis provided."}
+                {title.synopsis || "No plot added yet."}
               </p>
             </div>
             <div className="mt-10 space-y-6 border-t border-border/40 pt-10">
               <div>
                 <p className="text-[10px] font-normal uppercase tracking-[0.2em] text-muted-foreground">Cast</p>
-                <p className="mt-1.5 text-sm leading-relaxed text-foreground/90">{title.cast.join(", ") || "—"}</p>
+                <CastList cast={title.cast} />
               </div>
               <div>
                 <p className="text-[10px] font-normal uppercase tracking-[0.2em] text-muted-foreground">Director</p>
@@ -369,17 +379,37 @@ export function TitleDetailHero({
   )
 }
 
+/** Names in a line, or one per row when any of them has a character. */
+function CastList({ cast }: { cast: string[] }) {
+  const people = cast.map(parseCastMember)
+  if (!people.some((p) => p.role)) {
+    return <p className="mt-1.5 text-sm leading-relaxed text-foreground/90">{cast.join(", ") || "—"}</p>
+  }
+  return (
+    <ul className="mt-1.5 space-y-1 text-sm leading-relaxed">
+      {people.map((p, i) => (
+        <li key={i} className="text-foreground/90">
+          {p.name}
+          {p.role ? <span className="text-muted-foreground"> as {p.role}</span> : null}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 function TitleActionsMorePopover({
   titleId,
   trailerHref,
   watchTogetherHref,
   rentHref = null,
+  editHref = null,
   onOpenCredits,
 }: {
   titleId: string
   trailerHref: string | null
   watchTogetherHref: string | null
   rentHref?: string | null
+  editHref?: string | null
   onOpenCredits: () => void
 }) {
   return (
@@ -415,6 +445,11 @@ function TitleActionsMorePopover({
               Rent for a location
             </Link>
           ) : null}
+          {editHref ? (
+            <Link href={editHref} className={heroMenuLink} prefetch data-testid="title-edit-more">
+              Edit details
+            </Link>
+          ) : null}
           <TitleListRow titleId={titleId} />
           <button
             type="button"
@@ -423,7 +458,7 @@ function TitleActionsMorePopover({
             onClick={onOpenCredits}
           >
             <HugeiconsIcon icon={InformationCircleIcon} strokeWidth={2} className="size-4 shrink-0" />
-            Synopsis & credits
+            Plot & cast
           </button>
         </nav>
       </PopoverContent>
