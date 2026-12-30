@@ -1,6 +1,7 @@
 import { listTitles } from "@/lib/catalog/queries"
 import { TitleCard } from "@/components/catalog/title-card"
 import { COMING_SOON_HREF, COMING_SOON_LABEL, COMING_SOON_SHORT } from "@/lib/catalog/coming-soon"
+import { browseCategoryHref, findShortFilmGroup, SHORT_FILM_GROUPS, shortFilmGroup } from "@/lib/catalog/film-length"
 import { playableFirst } from "@/lib/catalog/header-mix"
 
 interface BrowsePageProps {
@@ -12,9 +13,12 @@ export const dynamic = "force-dynamic"
 export default async function BrowsePage({ searchParams }: BrowsePageProps) {
   const { genre: requestedGenre, category } = await searchParams
   const soonOnly = category === "coming-soon"
-  const genre = soonOnly ? undefined : requestedGenre
-  const found = await listTitles({ genre, show: soonOnly ? "coming-soon" : "watchable", limit: 120 })
-  const titles = soonOnly ? found : playableFirst(found)
+  const group = findShortFilmGroup(category)
+  const genre = soonOnly || group ? undefined : requestedGenre
+  const found = await listTitles({ genre, show: soonOnly ? "coming-soon" : "watchable", limit: group ? 500 : 120 })
+  const titles = soonOnly
+    ? found
+    : playableFirst(group ? found.filter((title) => shortFilmGroup(title) === group) : found)
   const genres = await collectGenres()
 
   return (
@@ -23,18 +27,30 @@ export default async function BrowsePage({ searchParams }: BrowsePageProps) {
         <div>
           <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">Browse</p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight md:text-3xl">
-            {soonOnly ? COMING_SOON_LABEL : genre ? `${genre} titles` : "All titles"}
+            {soonOnly ? COMING_SOON_LABEL : group ? group.label : genre ? `${genre} titles` : "All titles"}
           </h1>
         </div>
         <div className="flex flex-wrap gap-1.5">
           <a
             href="/browse"
             className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
-              !genre && !soonOnly ? "bg-foreground text-background" : "border border-border hover:bg-accent"
+              !genre && !soonOnly && !group ? "bg-foreground text-background" : "border border-border hover:bg-accent"
             }`}
           >
             All
           </a>
+          {SHORT_FILM_GROUPS.map((g) => (
+            <a
+              key={g.slug}
+              href={browseCategoryHref(g.slug)}
+              data-testid={`browse-${g.slug}`}
+              className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+                group === g ? "bg-foreground text-background" : "border border-border hover:bg-accent"
+              }`}
+            >
+              {g.label}
+            </a>
+          ))}
           <a
             href={COMING_SOON_HREF}
             data-testid="browse-coming-soon"

@@ -6,7 +6,7 @@
 /** Films from this year on have modern artwork; older ones have vintage posters. */
 export const MODERN_FROM_YEAR = 2000
 
-/** An admin adds this tag to put any other free film in the header. */
+/** An admin adds this tag to let an older film into the header. */
 export const HEADER_TAG = "home-header"
 
 const HEADER_SIZE = 12
@@ -55,13 +55,19 @@ const MIN_NEW_FILMS = 3
 /**
  * Drops rows that add fewer than three films to the rows above them, so a small
  * catalogue doesn't show the same films row after row. Ranked rows always stay
- * and don't count, since the films in them belong in ordinary rows too.
+ * and don't count, since the films in them belong in ordinary rows too. Rows in
+ * `alwaysShow` stay with any number of films.
  */
-export function distinctRows<R extends { titles: { _id: string }[] }>(rows: R[], isRanked: (row: R) => boolean): R[] {
+export function distinctRows<R extends { titles: { _id: string }[] }>(
+  rows: R[],
+  isRanked: (row: R) => boolean,
+  alwaysShow: (row: R) => boolean = () => false,
+): R[] {
   const seen = new Set<string>()
   return rows.filter((row) => {
     if (isRanked(row)) return row.titles.length > 0
-    if (row.titles.filter((title) => !seen.has(title._id)).length < MIN_NEW_FILMS) return false
+    const newFilmsNeeded = alwaysShow(row) ? 1 : MIN_NEW_FILMS
+    if (row.titles.filter((title) => !seen.has(title._id)).length < newFilmsNeeded) return false
     for (const title of row.titles) seen.add(title._id)
     return true
   })

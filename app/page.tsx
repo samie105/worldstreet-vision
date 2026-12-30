@@ -11,8 +11,9 @@ import {
 import { Hero } from "@/components/catalog/hero"
 import { TitleRail } from "@/components/catalog/title-rail"
 import { COMING_SOON_HREF, COMING_SOON_LABEL } from "@/lib/catalog/coming-soon"
+import { browseCategoryHref, findShortFilmGroup } from "@/lib/catalog/film-length"
 import { distinctRows, playableFirst } from "@/lib/catalog/header-mix"
-import type { CatalogTitle } from "@/lib/catalog/types"
+import type { CatalogRail, CatalogTitle } from "@/lib/catalog/types"
 import { Skeleton } from "@/components/ui/skeleton"
 import { PublicLanding } from "@/components/landing/public-landing"
 
@@ -47,7 +48,11 @@ async function Home() {
   ])
 
   const ranked = (slug: string) => slug.startsWith("top-10")
-  const shownRails = distinctRows(rails, ({ rail }) => ranked(rail.slug))
+  const shownRails = distinctRows(
+    rails,
+    ({ rail }) => ranked(rail.slug),
+    ({ rail }) => Boolean(findShortFilmGroup(rail.slug)),
+  )
 
   const progressByTitleId: Record<string, number | undefined> = {}
   for (const item of continueItems) {
@@ -98,7 +103,7 @@ async function Home() {
             label={rail.label}
             titles={ranked(rail.slug) ? titles : playableFirst(titles)}
             ranked={ranked(rail.slug)}
-            href={rail.genreFilter ? `/browse?genre=${encodeURIComponent(rail.genreFilter)}` : undefined}
+            href={railHref(rail)}
           />
           {index === Math.min(COMING_SOON_AFTER, shownRails.length) - 1 ? <ComingSoonRail titles={comingSoon} /> : null}
         </Fragment>
@@ -108,8 +113,13 @@ async function Home() {
   )
 }
 
-/** How many rows sit above the Coming soon category. */
-const COMING_SOON_AFTER = 3
+/** How many rows sit above the Coming soon category: Top 10, full films and the two short-film rows. */
+const COMING_SOON_AFTER = 4
+
+function railHref(rail: CatalogRail): string | undefined {
+  if (findShortFilmGroup(rail.slug)) return browseCategoryHref(rail.slug)
+  return rail.genreFilter ? `/browse?genre=${encodeURIComponent(rail.genreFilter)}` : undefined
+}
 
 function ComingSoonRail({ titles }: { titles: CatalogTitle[] }) {
   if (titles.length === 0) return null

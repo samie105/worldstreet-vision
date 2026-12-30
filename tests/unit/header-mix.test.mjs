@@ -47,3 +47,10 @@ test("modern films that play come first; vintage ones stay where they were", () 
   const films = [{ id: 1, comingSoon: true, releaseYear: 2020 }, { id: 2, releaseYear: 1940 }, { id: 3, comingSoon: true, releaseYear: 2008 }, { id: 4, releaseYear: 2019 }]
   assert.deepEqual(playableFirst(films).map((f) => f.id), [4, 1, 2, 3])
 })
+
+test("a row that always shows needs only one new film, but never shows empty", () => {
+  const row = (name, ids) => ({ name, titles: ids.split("").map((_id) => ({ _id })) })
+  const rows = [row("full", "abc"), row("short", "x"), row("tiny", ""), row("trending", "abcx")]
+  const always = (r) => r.name === "short" || r.name === "tiny"
+  assert.deepEqual(distinctRows(rows, () => false, always).map((r) => r.name), ["full", "short"])
+})

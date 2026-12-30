@@ -13,6 +13,7 @@ import VisionTitle from "@/models/VisionTitle"
 import VisionWatchProgress from "@/models/VisionWatchProgress"
 
 import { markComingSoon } from "./availability"
+import { isFullMovie, SHORT_FILM_GROUPS, shortFilmGroup } from "./film-length"
 import { looksModern, mixHeaderFilms } from "./header-mix"
 import { isKidSafeTitle, KID_SAFE_RATING_VALUES } from "./maturity"
 import {
@@ -128,9 +129,14 @@ export async function listTitles(options: ListTitlesOptions = {}): Promise<Catal
   return applyKidFilter(await hasCatalogue() ? [] : filterMockTitles(options), kidProfile)
 }
 
-/** The home header: modern-looking films that can be watched now, free ones mixed in with the rest. */
+/**
+ * The home header: modern-looking full movies that can be watched now, free ones
+ * mixed in with the rest. Shorter films stand in only when there is no full movie.
+ */
 export async function listHeaderTitles(): Promise<CatalogTitle[]> {
-  const films = (await listTitles({ show: "watchable", limit: SHELF_SIZE })).filter(looksModern)
+  const modern = (await listTitles({ show: "watchable", limit: SHELF_SIZE })).filter(looksModern)
+  const full = modern.filter(isFullMovie)
+  const films = full.length > 0 ? full : modern
   const isFree = (film: CatalogTitle) => film.tags.includes("free-to-stream")
   return mixHeaderFilms(films.filter((film) => !isFree(film)).slice(0, 6), films.filter(isFree))
 }
@@ -246,6 +252,8 @@ export async function buildHomeRails(authUserId: string | null): Promise<RailWit
         case "manual": {
           const bySlug = new Map(pool.map((title) => [title.slug, title]))
           titles = rail.manualSlugs.flatMap((slug) => bySlug.get(slug.toLowerCase()) ?? [])
+          // This row promises full films; the short ones have rows of their own.
+          if (rail.slug === FULL_FILMS_RAIL) titles = titles.filter((title) => !shortFilmGroup(title))
           break
         }
         case "trending":
@@ -271,9 +279,21 @@ export async function buildHomeRails(authUserId: string | null): Promise<RailWit
     }),
   )
   // The two Top 10 rails lead the shelf order (right after the page's own
-  // Continue-watching rail), ahead of every configured genre/collection rail.
-  return applyKidFilterToRails([...buildTop10Rails(pool), ...built], kidProfile)
+  // Continue-watching rail), then the full films and the short ones, ahead of
+  // every other genre/collection rail.
+  const isFullFilms = ({ rail }: RailWithTitles) => rail.slug === FULL_FILMS_RAIL
+  const shortFilms = SHORT_FILM_GROUPS.map((group) => ({
+    rail: derivedRail(`derived-${group.slug}`, group.slug, group.label),
+    titles: pool.filter((title) => shortFilmGroup(title) === group),
+  }))
+  return applyKidFilterToRails(
+    [...buildTop10Rails(pool), ...built.filter(isFullFilms), ...shortFilms, ...built.filter((row) => !isFullFilms(row))],
+    kidProfile,
+  )
 }
+
+/** The stored "Free to watch — full films" row. */
+const FULL_FILMS_RAIL = "free-to-watch"
 
 // ── Top 10 rails (derived, not stored) ──────────────────────────────────────
 
