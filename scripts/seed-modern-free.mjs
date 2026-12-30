@@ -30,6 +30,45 @@ const commonsVideo = (name, dir) => {
 }
 
 const FILMS = [
+  // ---- Full-length films. The archive that hosts them streams slowly, so these
+  // use its lighter copies; the full-quality files stalled when tested.
+  {
+    title: "Tex Montana Will Survive!", year: 2016, minutes: 84, rating: "r", genres: ["Comedy", "Adventure"], director: "Jeremy Gardner, Christian Stella",
+    cast: ["Jeremy Gardner", "Adam Cronheim", "Kelly McQuade", "Elise Stella"],
+    plot: "Accused of faking his famous survival show, TV host Tex Montana sets out to clear his name by filming himself alone in the frozen wilderness for thirty days. It goes wrong almost at once.",
+    item: "texmontana", file: "Tex Montana Will Survive! 1080p High Quality.mp4", credit: "O. hannah Films", terms: "by-sa/4.0",
+  },
+  {
+    title: "Valkaama", year: 2010, minutes: 93, rating: "r", genres: ["Drama", "Adventure"], director: "Tim Baumann",
+    cast: ["Rafał Fudalej", "Matylda Baczyńska", "Maciej Maciejewski", "Wiktor Loga-Skarczewski"],
+    plot: "Lasse has wandered the world for years, sure that his real home is Valkaama, a mysterious place in northern Finland. He plans one last great journey there with his friend Ari, but each of them is looking for something different.",
+    item: "valkaama", file: "Valkaama_720p.mp4", source: "https://www.valkaama.com/", credit: "Tim Baumann, tVt film", terms: "by-sa/3.0",
+  },
+  {
+    title: "A Sad State of Affairs", year: 2013, minutes: 98, rating: "pg13", genres: ["Comedy", "Romance"], director: "Matthew A. Lanoue",
+    cast: ["Jeremy Trager", "Laura Morton", "Darren Gresaham", "Carla Laemmle"],
+    plot: "A street performer who dreams of bringing back vaudeville sings for coins on empty country roads. Then the one woman who refused to tip him turns up in the hotel room next door.",
+    item: "ASadStateOfAffairsFeatureH264", file: "A_Sad_State_of_Affairs_feature_h264.mp4", credit: "Matthew A. Lanoue", terms: "by-sa/3.0",
+  },
+  {
+    title: "Paywall: The Business of Scholarship", year: 2018, minutes: 65, rating: "pg", genres: ["Documentary"], director: "Jason Schmitt",
+    plot: "Most of the world's research is paid for by the public, then locked behind expensive subscriptions. This documentary follows the billions made from academic publishing and the people trying to open it up.",
+    item: "PaywallTheBusinessOfScholarship_201809", file: "Paywall The Business of Scholarship (pro res 422).mp4", source: "https://archive.org/details/PaywallTheBusinessOfScholarshipFinalMovieMastered", credit: "Jason Schmitt, Utopian Turtletop Productions", terms: "by/4.0",
+  },
+  {
+    // askFirst: its credits list two Smithsonian Folkways recordings.
+    title: "If I Had Wings to Fly", year: 2012, minutes: 74, rating: "pg13", genres: ["Drama", "Music"], director: "Bruno Seraphin, Harrison Topp",
+    plot: "A young banjo player drifts through the mountains of North Carolina, learning old songs, dances and stories from the people who still keep them alive.",
+    item: "IfIHadWingsToFly", file: "If-I-Had-Wings-To-Fly-kazoofilms.org-2012.hd.720p.mp4", credit: "Kazoo Films", terms: "by/3.0", askFirst: true,
+  },
+  {
+    // askFirst: many bands on the soundtrack, and some nudity.
+    title: "Four Eyed Monsters", year: 2005, minutes: 71, rating: "r", genres: ["Romance", "Drama"], director: "Susan Buice, Arin Crumley",
+    cast: ["Susan Buice", "Arin Crumley"],
+    plot: "Two lonely artists meet online and make a rule: no talking. They fall in love through notes, drawings and videos, until real life starts asking for words.",
+    item: "VODO142FourEyedMonsters", file: "Four.Eyed.Monsters.HQ.x264-VODO.mp4", credit: "Susan Buice and Arin Crumley", terms: "by-sa/3.0", askFirst: true,
+  },
+  // ---- Short films
   {
     title: "Singularity", year: 2026, minutes: 7, rating: "pg", genres: ["Animation", "Sci-Fi"], director: "Andy Goralczyk",
     plot: "When a cosmic event swallows its home, a small space creature must find refuge among others watched over by a mysterious celestial being.",
@@ -164,7 +203,7 @@ const conn = await mongoose
   .createConnection(process.env.MONGODB_URI, { dbName: process.env.MONGODB_DB_NAME || "user-account", family: 4, serverSelectionTimeoutMS: 15_000 })
   .asPromise()
 const titles = conn.db.collection("vision_titles"), assets = conn.db.collection("vision_assets")
-const now = new Date()
+const now = new Date(), fullNowLive = []
 
 for (const f of checked) {
   const slug = slugOf(f), key = f.item ? `archive-${f.item}` : `commons-${slug}`, live = PUBLISH && !f.askFirst && f.posterUrl
@@ -177,6 +216,7 @@ for (const f of checked) {
       if (ours) Object.assign(set, { status: "published", publishAt: now })
     }
     if (Object.keys(set).length) await titles.updateOne({ _id: there._id }, { $set: { ...set, updatedAt: now } })
+    if (set.status && f.minutes >= 60) fullNowLive.push(slug)
     console.log(set.status ? "NOW LIVE" : set.posterUrl ? "POSTER ADDED" : "ALREADY THERE", f.title)
     continue
   }
@@ -198,7 +238,16 @@ for (const f of checked) {
     searchTerms: [f.title.toLowerCase(), String(f.year)], licence: "cc", ...(f.item ? { archiveItemId: f.item } : {}), credit: f.credit,
     sourceUrl: f.source ?? `https://archive.org/details/${f.item}`, licenceUrl: CC(f.terms), createdAt: now, updatedAt: now,
   })
+  if (live && f.minutes >= 60) fullNowLive.push(slug)
   console.log(live ? "ADDED, LIVE" : "ADDED AS DRAFT", f.title, f.posterUrl ? "" : "(needs a poster)")
+}
+// Full-length films that just went live lead the "Free to watch — full films" row.
+if (fullNowLive.length) {
+  const rails = conn.db.collection("vision_rails"), row = await rails.findOne({ slug: "free-to-watch" })
+  if (row) {
+    await rails.updateOne({ _id: row._id }, { $set: { manualSlugs: [...new Set([...fullNowLive, ...(row.manualSlugs ?? [])])], updatedAt: now } })
+    console.log("ADDED TO THE FREE FILMS ROW:", fullNowLive.length)
+  }
 }
 for (const { slug, ...set } of CREDITS) {
   const r = await titles.updateOne({ slug, credit: { $in: [null, ""] } }, { $set: set })
